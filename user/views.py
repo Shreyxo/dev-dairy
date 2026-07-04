@@ -136,7 +136,14 @@ def edit_profile(request):
         return redirect('user:login')
 
     if request.method == 'POST':
-        user_obj.name = request.POST.get('name', '')
+        name = request.POST.get('name', '').strip()
+        if not name:
+            return render(request, 'user/edit_profile.html', {
+                'user': user_obj,
+                'error': 'Display name is required'
+            })
+
+        user_obj.name = name
         user_obj.bio = request.POST.get('bio', '')
         user_obj.github = request.POST.get('github', '')
         user_obj.instagram = request.POST.get('instagram', '')
@@ -149,7 +156,14 @@ def edit_profile(request):
         if profile_pic:
             user_obj.profile_pic = profile_pic
 
-        user_obj.save()
-        return redirect('user:profile')
+        try:
+            user_obj.save()
+            messages.success(request, 'Profile updated successfully')
+            return redirect('user:profile')
+        except Exception as e:
+            return render(request, 'user/edit_profile.html', {
+                'user': user_obj,
+                'error': f'Failed to save profile: {e}'
+            })
 
     return render(request, 'user/edit_profile.html', {'user': user_obj})
