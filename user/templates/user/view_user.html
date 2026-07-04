@@ -148,6 +148,8 @@
         
         {% if viewed_user.bio %}
         <p class="profile-bio">{{ viewed_user.bio }}</p>
+        {% else %}
+        <p class="profile-bio">Passionate writer & storyteller. Sharing ideas one post at a time.</p>
         {% endif %}
         
         {% if viewed_user.github or viewed_user.instagram or viewed_user.facebook or viewed_user.twitter or viewed_user.linkedin or viewed_user.website %}
