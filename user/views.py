@@ -3,6 +3,8 @@ from django.contrib import messages
 from django.contrib.auth.hashers import make_password, check_password
 from user.models import User
 from blog.models import Blog, Like
+from PIL import Image
+import io
 
 
 def register_view(request):
@@ -164,20 +166,38 @@ def edit_profile(request):
                     'user': user_obj,
                     'error': 'Profile picture must be under 5MB'
                 })
+            try:
+                Image.open(io.BytesIO(profile_pic.read()))
+                profile_pic.seek(0)
+            except Exception:
+                return render(request, 'user/edit_profile.html', {
+                    'user': user_obj,
+                    'error': 'File is not a valid image or is corrupted'
+                })
+            if user_obj.profile_pic:
+                try:
+                    storage, path = user_obj.profile_pic.storage, user_obj.profile_pic.path
+                    if storage.exists(path):
+                        storage.delete(path)
+                except Exception:
+                    pass
             user_obj.profile_pic = profile_pic
         elif request.POST.get('remove_pic'):
             if user_obj.profile_pic:
-                user_obj.profile_pic.delete()
+                try:
+                    user_obj.profile_pic.delete()
+                except Exception:
+                    pass
             user_obj.profile_pic = None
 
         try:
             user_obj.save()
             messages.success(request, 'Profile updated successfully')
             return redirect('user:profile')
-        except Exception as e:
+        except Exception:
             return render(request, 'user/edit_profile.html', {
                 'user': user_obj,
-                'error': f'Failed to save profile: {e}'
+                'error': 'Failed to save profile. Please try again.'
             })
 
     return render(request, 'user/edit_profile.html', {'user': user_obj})
