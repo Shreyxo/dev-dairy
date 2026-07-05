@@ -7,7 +7,7 @@ class User(models.Model):
     email = models.EmailField(unique=True)
     password = models.CharField(max_length=100)
     bio = models.TextField(blank=True, default='')
-    profile_pic = models.ImageField(upload_to='profile_pics/', blank=True, default='')
+    profile_pic = models.ImageField(upload_to='profile_pics/', blank=True, null=True)
     github = models.URLField(blank=True, default='')
     instagram = models.URLField(blank=True, default='')
     facebook = models.URLField(blank=True, default='')

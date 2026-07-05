@@ -154,7 +154,21 @@ def edit_profile(request):
 
         profile_pic = request.FILES.get('profile_pic')
         if profile_pic:
+            if not profile_pic.content_type.startswith('image/'):
+                return render(request, 'user/edit_profile.html', {
+                    'user': user_obj,
+                    'error': 'File must be an image (JPEG, PNG, GIF, etc.)'
+                })
+            if profile_pic.size > 5 * 1024 * 1024:
+                return render(request, 'user/edit_profile.html', {
+                    'user': user_obj,
+                    'error': 'Profile picture must be under 5MB'
+                })
             user_obj.profile_pic = profile_pic
+        elif request.POST.get('remove_pic'):
+            if user_obj.profile_pic:
+                user_obj.profile_pic.delete()
+            user_obj.profile_pic = None
 
         try:
             user_obj.save()
