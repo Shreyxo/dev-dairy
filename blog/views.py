@@ -17,23 +17,36 @@ def blog_create(request):
         return redirect('user:login')
 
     if request.method == 'POST':
-        title = request.POST.get('title')
-        content = request.POST.get('content')
+        title = request.POST.get('title', '').strip()
+        content = request.POST.get('content', '').strip()
         cover_image = request.FILES.get('cover_image')
-        category = request.POST.get('category')
+        category = request.POST.get('category', '') or 'general'
         status = request.POST.get('status', 'published')
         tags = request.POST.get('tags', '')
 
-        Blog.objects.create(
-            title=title,
-            content=content,
-            img=cover_image,
-            category=category,
-            status=status,
-            tags=tags,
-            created_by=user_obj,
-        )
-        return redirect('user:profile')
+        if not title or not content:
+            return render(request, 'blog/create_blog.html', {
+                'user': user_obj,
+                'error': 'Title and content are required.'
+            })
+
+        try:
+            Blog.objects.create(
+                title=title,
+                content=content,
+                img=cover_image,
+                category=category,
+                status=status,
+                tags=tags,
+                created_by=user_obj,
+            )
+            return redirect('user:profile')
+        except Exception as e:
+            return render(request, 'blog/create_blog.html', {
+                'user': user_obj,
+                'error': f'Failed to publish blog: {str(e)}'
+            })
+
     return render(request, 'blog/create_blog.html', {'user': user_obj})
 
 
@@ -100,16 +113,34 @@ def blog_update(request, blog_id):
         return redirect('blog:blog_list')
     
     if request.method == 'POST':
-        blog.title = request.POST.get('title')
-        blog.content = request.POST.get('content')
+        title = request.POST.get('title', '').strip()
+        content = request.POST.get('content', '').strip()
         cover_image = request.FILES.get('cover_image')
-        if cover_image:
-            blog.img = cover_image
-        blog.category = request.POST.get('category')
-        blog.status = request.POST.get('status', 'published')
-        blog.tags = request.POST.get('tags', '')
-        blog.save()
-        return redirect('user:profile')
+
+        if not title or not content:
+            return render(request, 'blog/update_blog.html', {
+                'blog': blog,
+                'user': user_obj,
+                'error': 'Title and content are required.'
+            })
+
+        try:
+            blog.title = title
+            blog.content = content
+            if cover_image:
+                blog.img = cover_image
+            blog.category = request.POST.get('category', '') or 'general'
+            blog.status = request.POST.get('status', 'published')
+            blog.tags = request.POST.get('tags', '')
+            blog.save()
+            return redirect('user:profile')
+        except Exception as e:
+            return render(request, 'blog/update_blog.html', {
+                'blog': blog,
+                'user': user_obj,
+                'error': f'Failed to update blog: {str(e)}'
+            })
+
     return render(request, 'blog/update_blog.html', {'blog': blog, 'user': user_obj})
 
 

@@ -4,7 +4,7 @@ from . import views
 app_name = 'blog'
 
 urlpatterns = [
-    path('blog_create', views.blog_create, name='blog_create'),
+    path('blog_create/', views.blog_create, name='blog_create'),
     path('', views.blog_list, name='blog_list'),
     path('<int:blog_id>/', views.blog_detail, name='blog_detail'),
     path('blog_delete/<int:blog_id>/', views.blog_delete, name='blog_delete'),

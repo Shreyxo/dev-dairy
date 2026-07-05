@@ -440,31 +440,31 @@
         <span class="topbar-title">Create New Post</span>
       </div>
       <div class="topbar-actions">
-        <button class="btn-draft" onclick="setStatus('draft')">Save as Draft</button>
+        <button class="btn-draft" onclick="setStatus('draft'); document.getElementById('blog-form').submit()">Save as Draft</button>
         <button class="btn-publish" onclick="document.getElementById('blog-form').submit()">Publish Post</button>
       </div>
     </div>
 
     <!-- Editor -->
-    <div class="editor-wrap">
+    <form id="blog-form" method="POST" enctype="multipart/form-data">
+      {% csrf_token %}
+      <input type="hidden" name="status" id="status-field" value="published"/>
 
-      <!-- Left: main writing area -->
-      <div class="editor-main">
+      <div class="editor-wrap">
 
-        {% if error %}
-        <div class="alert-error">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="10"/>
-            <line x1="12" y1="8" x2="12" y2="12"/>
-            <line x1="12" y1="16" x2="12.01" y2="16"/>
-          </svg>
-          {{ error }}
-        </div>
-        {% endif %}
+        <!-- Left: main writing area -->
+        <div class="editor-main">
 
-        <form id="blog-form" method="POST" enctype="multipart/form-data">
-          {% csrf_token %}
-          <input type="hidden" name="status" id="status-field" value="published"/>
+          {% if error %}
+          <div class="alert-error">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="12" y1="8" x2="12" y2="12"/>
+              <line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
+            {{ error }}
+          </div>
+          {% endif %}
 
           <!-- Title -->
           <div class="field-card">
@@ -537,77 +537,77 @@
             <div class="char-count"><span id="content-count">0</span> words</div>
           </div>
 
-        </form>
+        </div>
+
+        <!-- Right: options panel -->
+        <div class="editor-side">
+
+          <!-- Cover image -->
+          <div class="side-card">
+            <div class="side-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+              Cover Image
+            </div>
+            <div class="upload-zone" onclick="document.getElementById('cover-input').click()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg>
+              <p>Click to upload</p>
+              <span>PNG, JPG up to 5MB</span>
+              <input type="file" id="cover-input" accept="image/*" name="cover_image" onchange="previewCover(this)"/>
+            </div>
+            <div id="cover-preview" style="display:none; margin-top:10px;">
+              <img id="cover-img" style="width:100%; border-radius:4px; object-fit:cover; max-height:120px;"/>
+              <button type="button" onclick="removeCover()" style="margin-top:6px; width:100%; padding:6px; background:transparent; border:1px solid #eee; border-radius:4px; font-size:9px; font-family:'Raleway',sans-serif; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; color:#bbb; cursor:pointer;">Remove</button>
+            </div>
+          </div>
+
+          <!-- Category -->
+          <div class="side-card">
+            <div class="side-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+              Category
+            </div>
+            <select name="category" class="select-field">
+              <option value="">Select a category...</option>
+              <option value="technology">Technology</option>
+              <option value="design">Design</option>
+              <option value="lifestyle">Lifestyle</option>
+              <option value="travel">Travel</option>
+              <option value="food">Food</option>
+              <option value="health">Health & Wellness</option>
+              <option value="business">Business</option>
+              <option value="education">Education</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+
+          <!-- Tags -->
+          <div class="side-card">
+            <div class="side-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+              Tags
+            </div>
+            <div class="tags-wrap" id="tags-wrap" onclick="document.getElementById('tag-input').focus()">
+              <input type="text" class="tags-input" id="tag-input" placeholder="Add tag..." onkeydown="addTag(event)"/>
+            </div>
+            <input type="hidden" name="tags" id="tags-hidden"/>
+            <p class="tags-hint">Press Enter or comma to add a tag</p>
+          </div>
+
+          <!-- Status -->
+          <div class="side-card">
+            <div class="side-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              Publish Status
+            </div>
+            <div class="status-options">
+              <div class="status-opt selected" id="opt-published" onclick="setStatus('published')">Published</div>
+              <div class="status-opt" id="opt-draft" onclick="setStatus('draft')">Draft</div>
+            </div>
+          </div>
+
+        </div>
       </div>
-
-      <!-- Right: options panel -->
-      <div class="editor-side">
-
-        <!-- Cover image -->
-        <div class="side-card">
-          <div class="side-title">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-            Cover Image
-          </div>
-          <div class="upload-zone" onclick="document.getElementById('cover-input').click()">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/></svg>
-            <p>Click to upload</p>
-            <span>PNG, JPG up to 5MB</span>
-            <input type="file" id="cover-input" accept="image/*" form="blog-form" name="cover_image" onchange="previewCover(this)"/>
-          </div>
-          <div id="cover-preview" style="display:none; margin-top:10px;">
-            <img id="cover-img" style="width:100%; border-radius:4px; object-fit:cover; max-height:120px;"/>
-            <button type="button" onclick="removeCover()" style="margin-top:6px; width:100%; padding:6px; background:transparent; border:1px solid #eee; border-radius:4px; font-size:9px; font-family:'Raleway',sans-serif; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; color:#bbb; cursor:pointer;">Remove</button>
-          </div>
-        </div>
-
-        <!-- Category -->
-        <div class="side-card">
-          <div class="side-title">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
-            Category
-          </div>
-          <select name="category" class="select-field" form="blog-form">
-            <option value="">Select a category...</option>
-            <option value="technology">Technology</option>
-            <option value="design">Design</option>
-            <option value="lifestyle">Lifestyle</option>
-            <option value="travel">Travel</option>
-            <option value="food">Food</option>
-            <option value="health">Health & Wellness</option>
-            <option value="business">Business</option>
-            <option value="education">Education</option>
-            <option value="other">Other</option>
-          </select>
-        </div>
-
-        <!-- Tags -->
-        <div class="side-card">
-          <div class="side-title">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
-            Tags
-          </div>
-          <div class="tags-wrap" id="tags-wrap" onclick="document.getElementById('tag-input').focus()">
-            <input type="text" class="tags-input" id="tag-input" placeholder="Add tag..." onkeydown="addTag(event)"/>
-          </div>
-          <input type="hidden" name="tags" id="tags-hidden" form="blog-form"/>
-          <p class="tags-hint">Press Enter or comma to add a tag</p>
-        </div>
-
-        <!-- Status -->
-        <div class="side-card">
-          <div class="side-title">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-            Publish Status
-          </div>
-          <div class="status-options">
-            <div class="status-opt selected" id="opt-published" onclick="setStatus('published')">Published</div>
-            <div class="status-opt" id="opt-draft" onclick="setStatus('draft')">Draft</div>
-          </div>
-        </div>
-
-      </div>
-    </div>
+    </form>
   </div>
 </div>
 
