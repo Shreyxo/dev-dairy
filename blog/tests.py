@@ -111,6 +111,7 @@ class BlogContentAndEmojiTests(TestCase):
             self.assertIn('name="viewport"', html)
             self.assertIn('toggleSidebarMenu', html)
             self.assertIn('sidebar-drawer', html)
+            self.assertNotIn('.sidebar > * {', html)
 
         self.client.logout()
         session = self.client.session

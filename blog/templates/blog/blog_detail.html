@@ -12,12 +12,12 @@
 
     .sidebar { width: 260px; min-width: 260px; position: relative; display: flex; flex-direction: column; align-items: center; overflow: hidden; }
     .sidebar::before { content: ''; position: absolute; inset: 0; background: linear-gradient(160deg, #26c6da 0%, #00acc1 55%, #00838f 100%); z-index: 0; }
-    .circle { position: absolute; border-radius: 50%; background: rgba(0,150,170,0.38); }
+    .circle { position: absolute; border-radius: 50%; background: rgba(0,150,170,0.38); pointer-events: none; z-index: 1; }
     .c1 { width:280px; height:280px; top:-90px; left:-80px; }
     .c2 { width:170px; height:170px; top:30px; left:55px; background:rgba(0,180,200,0.26); }
     .c3 { width:200px; height:200px; bottom:-60px; right:-50px; }
     .c4 { width:110px; height:110px; bottom:90px; left:18px; background:rgba(0,180,200,0.22); }
-    .sidebar > * { position: relative; z-index: 2; }
+    .sidebar > *:not(.circle) { position: relative; z-index: 2; }
 
     .sidebar-nav { width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 22px 20px 0; }
     .brand { display: flex; align-items: center; }

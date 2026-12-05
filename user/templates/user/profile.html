@@ -39,13 +39,13 @@
       z-index: 0;
     }
     /* Decorative circles */
-    .circle { position: absolute; border-radius: 50%; background: rgba(0,150,170,0.38); }
+    .circle { position: absolute; border-radius: 50%; background: rgba(0,150,170,0.38); pointer-events: none; z-index: 1; }
     .c1 { width:300px; height:300px; top:-100px; left:-80px; }
     .c2 { width:180px; height:180px; top:30px;  left:60px; background:rgba(0,180,200,0.28); }
     .c3 { width:220px; height:220px; bottom:-70px; right:-60px; }
     .c4 { width:120px; height:120px; bottom:80px; left:20px; background:rgba(0,180,200,0.25); }
 
-    .sidebar > * { position: relative; z-index: 2; }
+    .sidebar > *:not(.circle) { position: relative; z-index: 2; }
 
     /* Top nav inside sidebar */
     .sidebar-nav {
