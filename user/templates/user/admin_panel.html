@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>WeBlog — Admin Verification Panel</title>
+  <script>
+    (function() {
+      const saved = localStorage.getItem('weblog-theme');
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      if (saved === 'dark' || (!saved && prefersDark)) document.documentElement.classList.add('dark');
+    })();
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Raleway:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%; width: 100%;
+      font-family: 'Raleway', 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji', sans-serif;
+      background: #f0f4f7; overflow: hidden;
+    }
+    .page { display: flex; width: 100vw; height: 100vh; }
+
+    .sidebar {
+      width: 280px; min-width: 280px; position: relative;
+      display: flex; flex-direction: column; align-items: center; overflow: hidden;
+    }
+    .sidebar::before {
+      content: ''; position: absolute; inset: 0;
+      background: linear-gradient(160deg, #26c6da 0%, #00acc1 55%, #00838f 100%);
+      z-index: 0;
+    }
+    .circle { position: absolute; border-radius: 50%; background: rgba(0,150,170,0.38); pointer-events: none; z-index: 1; }
+    .c1 { width: 280px; height: 280px; top: -90px; left: -80px; }
+    .c2 { width: 170px; height: 170px; top: 30px; left: 55px; background: rgba(0,180,200,0.26); }
+    .c3 { width: 200px; height: 200px; bottom: -60px; right: -50px; }
+    .c4 { width: 110px; height: 110px; bottom: 90px; left: 18px; background: rgba(0,180,200,0.22); }
+    .sidebar > *:not(.circle) { position: relative; z-index: 2; }
+
+    .sidebar-nav {
+      width: 100%; display: flex; justify-content: space-between; align-items: center;
+      padding: 22px 20px 0;
+    }
+    .brand { display: flex; align-items: center; }
+    .brand-text { font-size: 18px; font-weight: 800; color: #fff; letter-spacing: 2px; text-transform: uppercase; }
+    .brand-icon { width: 15px; height: 15px; background: #fff; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; margin: 0 2px; }
+    .brand-icon svg { width: 6px; height: 6px; margin-left: 1px; }
+
+    .nav-actions { display: flex; align-items: center; gap: 8px; }
+    .theme-toggle, .menu-toggle {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 32px; height: 32px; border-radius: 50%;
+      background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.5);
+      color: #fff; cursor: pointer; transition: all 0.2s;
+    }
+    .theme-toggle:hover, .menu-toggle:hover { background: rgba(255,255,255,0.28); }
+    .theme-toggle svg, .menu-toggle svg { width: 15px; height: 15px; }
+    .theme-toggle .icon-sun { display: none; }
+    html.dark .theme-toggle .icon-moon { display: none; }
+    html.dark .theme-toggle .icon-sun { display: block; }
+    .menu-toggle { display: none; }
+    .logout-btn {
+      background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.5);
+      border-radius: 20px; color: #fff; font-size: 9px; font-weight: 700;
+      font-family: 'Raleway', sans-serif; letter-spacing: 1.5px; text-transform: uppercase;
+      padding: 6px 12px; cursor: pointer; transition: all 0.2s; text-decoration: none;
+    }
+    .logout-btn:hover { background: rgba(255,255,255,0.28); }
+
+    .sidebar-drawer { width: 100%; display: flex; flex-direction: column; align-items: center; padding-top: 28px; }
+    .admin-badge-box {
+      text-align: center; padding: 0 20px 20px; width: 100%;
+      border-bottom: 1px solid rgba(255,255,255,0.2); margin-bottom: 18px;
+    }
+    .admin-name { font-size: 16px; font-weight: 800; color: #fff; display: inline-flex; align-items: center; gap: 5px; }
+    .admin-email { font-size: 11px; color: rgba(255,255,255,0.78); margin-top: 4px; }
+    .admin-pill {
+      display: inline-block; margin-top: 8px; padding: 3px 10px; border-radius: 20px;
+      background: rgba(255,255,255,0.2); color: #fff; font-size: 9px; font-weight: 700;
+      letter-spacing: 1.5px; text-transform: uppercase;
+    }
+    .stats-row {
+      display: flex; width: 100%; border-bottom: 1px solid rgba(255,255,255,0.2);
+      margin-bottom: 20px;
+    }
+    .stat { flex: 1; text-align: center; padding: 10px; border-right: 1px solid rgba(255,255,255,0.2); }
+    .stat:last-child { border-right: none; }
+    .stat strong { display: block; font-size: 18px; font-weight: 800; color: #fff; }
+    .stat span { font-size: 9px; font-weight: 700; color: rgba(255,255,255,0.75); letter-spacing: 1.2px; text-transform: uppercase; }
+
+    .sidebar-menu { width: 100%; padding: 0 20px; }
+    .menu-item {
+      display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 30px;
+      color: rgba(255,255,255,0.85); font-size: 11px; font-weight: 700; letter-spacing: 1.2px;
+      text-transform: uppercase; text-decoration: none; margin-bottom: 4px; transition: all 0.2s;
+    }
+    .menu-item:hover, .menu-item.active { background: rgba(255,255,255,0.22); color: #fff; }
+    .menu-item svg { width: 15px; height: 15px; flex-shrink: 0; }
+
+    .main { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
+    .topbar {
+      background: #fff; padding: 16px 28px; display: flex; align-items: center;
+      justify-content: space-between; flex-wrap: wrap; gap: 12px; border-bottom: 1px solid #e8e8e8;
+    }
+    .topbar-title { font-size: 13px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: #444; }
+    .search-form { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .search-input {
+      padding: 8px 14px; border: 1px solid #ddd; border-radius: 20px;
+      font-size: 12px; font-family: 'Raleway', sans-serif; outline: none; min-width: 220px;
+    }
+    .search-input:focus { border-color: #26c6da; }
+    .search-btn {
+      padding: 8px 16px; border: none; border-radius: 20px; background: #26c6da; color: #fff;
+      font-size: 10px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase;
+      cursor: pointer; font-family: 'Raleway', sans-serif;
+    }
+
+    .content { flex: 1; overflow-y: auto; padding: 24px 28px; }
+    .user-list { display: flex; flex-direction: column; gap: 12px; }
+    .user-row {
+      background: #fff; border-radius: 6px; padding: 16px 20px;
+      display: flex; align-items: center; justify-content: space-between; gap: 14px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+    .user-left { display: flex; align-items: center; gap: 14px; min-width: 0; flex: 1; }
+    .u-avatar {
+      width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0;
+      background: linear-gradient(135deg, #26c6da, #00838f); color: #fff;
+      display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 800;
+      overflow: hidden;
+    }
+    .u-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .u-info { min-width: 0; }
+    .u-name {
+      font-size: 14px; font-weight: 700; color: #222;
+      display: inline-flex; align-items: center; gap: 5px; text-decoration: none;
+    }
+    .u-name:hover { color: #26c6da; }
+    .u-meta { font-size: 11px; color: #888; margin-top: 2px; word-break: break-word; }
+    .verified-badge { display: inline-flex; align-items: center; }
+
+    .verify-btn {
+      padding: 8px 16px; border-radius: 20px; border: 1.5px solid #1d9bf0;
+      background: #1d9bf0; color: #fff; font-size: 10px; font-weight: 700;
+      font-family: 'Raleway', sans-serif; letter-spacing: 1px; text-transform: uppercase;
+      cursor: pointer; transition: all 0.2s; white-space: nowrap;
+    }
+    .verify-btn:hover { background: #1a8cd8; border-color: #1a8cd8; }
+    .verify-btn.verified { background: transparent; color: #1d9bf0; }
+    .verify-btn.verified:hover { border-color: #ef4444; color: #ef4444; }
+
+    @media (max-width: 900px) {
+      html, body { height: auto; overflow: auto; overflow-x: hidden; }
+      .page { flex-direction: column; width: 100%; height: auto; min-height: 100vh; }
+      .sidebar { width: 100%; min-width: unset; min-height: auto; padding-bottom: 16px; }
+      .sidebar-nav { padding: 16px 20px; }
+      .menu-toggle { display: inline-flex; }
+      .sidebar-drawer { display: none; padding-top: 12px; }
+      .sidebar-drawer.open { display: flex; }
+      .main { overflow: visible; }
+      .content { overflow-y: visible; padding: 18px 16px; }
+    }
+    @media (max-width: 600px) {
+      .topbar { padding: 14px 16px; }
+      .search-form { width: 100%; }
+      .search-input { flex: 1; min-width: 0; }
+      .user-row { flex-wrap: wrap; }
+      .verify-btn { width: 100%; text-align: center; }
+    }
+
+    /* ── DARK MODE ── */
+    html.dark, html.dark body { background: #0f172a; color: #e2e8f0; }
+    html.dark .sidebar::before { background: linear-gradient(160deg, #0e7490 0%, #155e75 55%, #164e63 100%); }
+    html.dark .topbar { background: #1e293b; border-bottom-color: #334155; }
+    html.dark .topbar-title, html.dark .u-name { color: #f1f5f9; }
+    html.dark .search-input { background: #0f172a; border-color: #334155; color: #f1f5f9; }
+    html.dark .user-row { background: #1e293b; box-shadow: 0 2px 10px rgba(0,0,0,0.3); }
+    html.dark .u-meta { color: #94a3b8; }
+  </style>
+</head>
+<body>
+<div class="page">
+  <div class="sidebar">
+    <div class="circle c1"></div><div class="circle c2"></div>
+    <div class="circle c3"></div><div class="circle c4"></div>
+
+    <div class="sidebar-nav">
+      <div class="brand">
+        <span class="brand-text">WEBL</span>
+        <div class="brand-icon"><svg viewBox="0 0 24 24" fill="#26c6da"><polygon points="5,3 19,12 5,21"/></svg></div>
+        <span class="brand-text">G</span>
+      </div>
+      <div class="nav-actions">
+        <button type="button" class="theme-toggle" onclick="toggleTheme()" title="Toggle Light/Dark Mode" aria-label="Toggle Light/Dark Mode">
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        </button>
+        <a href="{% url 'user:logout' %}" class="logout-btn">Logout</a>
+        <button type="button" class="menu-toggle" onclick="toggleSidebarMenu()" aria-label="Toggle Menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="sidebar-drawer" id="sidebar-drawer">
+      <div class="admin-badge-box">
+        <div class="admin-name">{{ user.name }}</div>
+        <div class="admin-email">{{ user.email }}</div>
+        <span class="admin-pill">Blue Tick Admin</span>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat"><strong>{{ total_users }}</strong><span>Users</span></div>
+        <div class="stat"><strong id="verified-total">{{ verified_count }}</strong><span>Verified</span></div>
+      </div>
+
+      <nav class="sidebar-menu">
+        <a href="{% url 'blog:blog_list' %}" class="menu-item">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+          Dashboard
+        </a>
+        <a href="{% url 'user:profile' %}" class="menu-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          My Profile
+        </a>
+        <a href="{% url 'user:admin_panel' %}" class="menu-item active">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          Blue Tick Admin
+        </a>
+      </nav>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="topbar">
+      <span class="topbar-title">Manage Blue Tick Verifications</span>
+      <form method="GET" action="{% url 'user:admin_panel' %}" class="search-form">
+        <input type="text" name="q" class="search-input" placeholder="Search users by name or email..." value="{{ query|default:'' }}"/>
+        <button type="submit" class="search-btn">Search</button>
+      </form>
+    </div>
+
+    <div class="content">
+      {% csrf_token %}
+      <div class="user-list">
+        {% for target in users %}
+        <div class="user-row">
+          <div class="user-left">
+            <div class="u-avatar">
+              {% if target.profile_pic %}
+              <img src="{{ target.profile_pic.url }}" alt="{{ target.name }}">
+              {% else %}
+              {{ target.name|slice:":1"|upper }}
+              {% endif %}
+            </div>
+            <div class="u-info">
+              <a href="{% url 'user:view_user' target.id %}" class="u-name">
+                {{ target.name }}
+                <span class="verified-badge" id="badge-{{ target.id }}" title="Verified" style="{% if not target.has_blue_tick %}display:none;{% endif %}">
+                  <svg viewBox="0 0 24 24" fill="#1d9bf0" width="15" height="15"><path d="M22.5 12.5c0-1.58-.875-2.95-2.148-3.6.154-.435.238-.905.238-1.4 0-2.21-1.71-3.998-3.818-3.998-.47 0-.92.084-1.336.25C14.818 2.415 13.51 1.5 12 1.5s-2.816.917-3.437 2.25c-.415-.165-.866-.25-1.336-.25-2.11 0-3.818 1.79-3.818 4 0 .494.083.964.237 1.4-1.272.65-2.147 2.018-2.147 3.6 0 1.495.782 2.798 1.942 3.486-.02.17-.032.34-.032.514 0 2.21 1.708 4 3.818 4 .47 0 .92-.086 1.335-.25.62 1.334 1.926 2.25 3.437 2.25 1.512 0 2.818-.916 3.437-2.25.415.163.865.248 1.336.248 2.11 0 3.818-1.79 3.818-4 0-.174-.012-.344-.033-.513 1.158-.687 1.943-1.99 1.943-3.484zm-6.616-3.334l-4.334 6.5c-.145.217-.382.334-.625.334-.143 0-.288-.04-.416-.126l-.115-.094-2.415-2.415c-.293-.293-.293-.768 0-1.06s.768-.294 1.06 0l1.77 1.767 3.825-5.74c.23-.345.696-.436 1.04-.207.346.23.44.696.21 1.04z"/></svg>
+                </span>
+              </a>
+              <div class="u-meta">{{ target.email }} · {{ target.follower_count }} followers</div>
+            </div>
+          </div>
+          <button type="button" class="verify-btn {% if target.is_verified %}verified{% endif %}" data-user-id="{{ target.id }}" data-url="{% url 'user:toggle_verify' target.id %}" onclick="toggleVerify(this)">
+            {% if target.is_verified %}Remove Blue Tick{% else %}Give Blue Tick{% endif %}
+          </button>
+        </div>
+        {% empty %}
+        <p style="color:#888; font-size:13px;">No users found.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function toggleTheme() {
+    const isDark = document.documentElement.classList.toggle('dark');
+    localStorage.setItem('weblog-theme', isDark ? 'dark' : 'light');
+  }
+  function toggleSidebarMenu() {
+    const drawer = document.getElementById('sidebar-drawer');
+    if (drawer) drawer.classList.toggle('open');
+  }
+  function toggleVerify(btn) {
+    const csrfEl = document.querySelector('[name=csrfmiddlewaretoken]');
+    const csrftoken = csrfEl ? csrfEl.value : '';
+    fetch(btn.dataset.url, {
+      method: 'POST',
+      headers: { 'X-CSRFToken': csrftoken },
+      credentials: 'same-origin'
+    })
+    .then(r => r.json())
+    .then(data => {
+      if (data.error) { alert(data.error); return; }
+      btn.classList.toggle('verified', data.is_verified);
+      btn.textContent = data.is_verified ? 'Remove Blue Tick' : 'Give Blue Tick';
+      const badge = document.getElementById('badge-' + btn.dataset.userId);
+      if (badge) badge.style.display = data.has_blue_tick ? 'inline-flex' : 'none';
+      const total = document.getElementById('verified-total');
+      if (total && typeof data.verified_count !== 'undefined') total.textContent = data.verified_count;
+    })
+    .catch(err => console.error('Verify toggle failed:', err));
+  }
+</script>
+</body>
+</html>

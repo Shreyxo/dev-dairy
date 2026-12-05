@@ -2,7 +2,7 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.http import JsonResponse
 from django.utils.html import strip_tags
 from .models import Blog, Like, Comment
-from user.models import User
+from user.models import User, Follow
 
 
 def get_current_user(request):
@@ -66,26 +66,30 @@ def blog_list(request):
     
     user_obj = get_current_user(request)
     
-    blogs = Blog.objects.filter(status='published')
-    
+    blogs = Blog.objects.select_related('created_by').filter(status='published')
+
     if search_query:
         blogs = blogs.filter(title__icontains=search_query)
-    
+
     if category:
         blogs = blogs.filter(category=category)
-    
-    if tab == 'latest':
+
+    if tab == 'following' and user_obj:
+        blogs = blogs.filter(created_by__followers_set__follower=user_obj).order_by('-created_at')
+    elif tab == 'latest':
         blogs = blogs.order_by('-created_at')
     elif tab == 'popular':
         blogs = blogs.order_by('-views', '-created_at')
     else:
         blogs = blogs.order_by('-created_at')
-    
+
     for blog in blogs:
         if blog.created_by:
             blog.display_author = blog.created_by.name or 'Anonymous'
+            blog.author_verified = blog.created_by.has_blue_tick
         else:
             blog.display_author = 'Anonymous'
+            blog.author_verified = False
     
     categories = Blog.objects.values_list('category', flat=True).distinct()
     
@@ -160,26 +164,32 @@ def blog_detail(request, blog_id):
     
     if blog.created_by:
         blog.display_author = blog.created_by.name or 'Anonymous'
+        blog.author_verified = blog.created_by.has_blue_tick
         try:
             blog.author_profile_pic = blog.created_by.profile_pic.url if blog.created_by.profile_pic else None
         except Exception:
             blog.author_profile_pic = None
     else:
         blog.display_author = 'Anonymous'
+        blog.author_verified = False
         blog.author_profile_pic = None
-    
+
     user_obj = get_current_user(request)
-    
+
     user_liked = False
+    is_following_author = False
     if user_obj:
         user_liked = Like.objects.filter(blog=blog, user=user_obj).exists()
-    
+        if blog.created_by and user_obj.id != blog.created_by.id:
+            is_following_author = Follow.objects.filter(follower=user_obj, following=blog.created_by).exists()
+
     comments = blog.comments.select_related('user').order_by('-created_at')
-    
+
     return render(request, 'blog/blog_detail.html', {
-        'blog': blog, 
+        'blog': blog,
         'logged_in_user': user_obj,
         'user_liked': user_liked,
+        'is_following_author': is_following_author,
         'comments': comments
     })
 
@@ -223,6 +233,7 @@ def add_comment(request, blog_id):
                 'id': comment.id,
                 'content': comment.content,
                 'user_name': user_obj.name,
+                'user_verified': user_obj.has_blue_tick,
                 'created_at': comment.created_at.strftime('%b %d, %Y'),
             },
             'comment_count': blog.comment_count

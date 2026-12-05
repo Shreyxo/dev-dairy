@@ -11,5 +11,8 @@ urlpatterns = [
     path('profile/',views.profile,name='profile'),
     path('search/',views.user_search,name='search'),
     path('user/<int:user_id>/',views.view_user,name='view_user'),
+    path('user/<int:user_id>/follow/',views.toggle_follow,name='toggle_follow'),
+    path('user/<int:user_id>/verify/',views.toggle_verify,name='toggle_verify'),
+    path('admin-panel/',views.admin_panel,name='admin_panel'),
     path('profile/edit/',views.edit_profile,name='edit_profile'),
 ]

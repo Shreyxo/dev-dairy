@@ -91,8 +91,19 @@
     .author-row { display: flex; align-items: center; gap: 12px; }
     .author-avatar { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #26c6da, #00838f); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 800; color: #fff; }
     .author-avatar-img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
-    .author-info .author-name { font-size: 13px; font-weight: 700; color: #444; }
+    .author-info .author-name { font-size: 13px; font-weight: 700; color: #444; display: inline-flex; align-items: center; gap: 4px; text-decoration: none; }
+    .author-info .author-name:hover { color: #26c6da; }
     .author-info .author-date { font-size: 11px; color: #bbb; font-weight: 600; }
+    .verified-badge { display: inline-flex; align-items: center; vertical-align: middle; }
+    .follow-author-btn {
+      padding: 5px 14px; border-radius: 20px; border: 1.5px solid #26c6da;
+      background: #26c6da; color: #fff; font-size: 10px; font-weight: 700;
+      font-family: 'Raleway', sans-serif; letter-spacing: 1px; text-transform: uppercase;
+      cursor: pointer; transition: all 0.2s; text-decoration: none; margin-left: 6px;
+    }
+    .follow-author-btn:hover { background: #00acc1; border-color: #00acc1; }
+    .follow-author-btn.following { background: transparent; color: #26c6da; }
+    .follow-author-btn.following:hover { border-color: #ef4444; color: #ef4444; }
     .blog-stats { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
     .blog-stats span { font-size: 11px; color: #888; font-weight: 600; display: flex; align-items: center; gap: 4px; }
     .blog-stats svg { width: 14px; height: 14px; }
@@ -250,9 +261,27 @@
             <div class="author-avatar">{{ blog.display_author|slice:":1"|upper }}</div>
             {% endif %}
             <div class="author-info">
+              {% if blog.created_by %}
+              <a href="{% url 'user:view_user' blog.created_by.id %}" class="author-name">
+                {{ blog.display_author }}
+                <span class="verified-badge" id="author-verified-badge" title="Verified" style="{% if not blog.author_verified %}display:none;{% endif %}">
+                  <svg viewBox="0 0 24 24" fill="#1d9bf0" width="14" height="14"><path d="M22.5 12.5c0-1.58-.875-2.95-2.148-3.6.154-.435.238-.905.238-1.4 0-2.21-1.71-3.998-3.818-3.998-.47 0-.92.084-1.336.25C14.818 2.415 13.51 1.5 12 1.5s-2.816.917-3.437 2.25c-.415-.165-.866-.25-1.336-.25-2.11 0-3.818 1.79-3.818 4 0 .494.083.964.237 1.4-1.272.65-2.147 2.018-2.147 3.6 0 1.495.782 2.798 1.942 3.486-.02.17-.032.34-.032.514 0 2.21 1.708 4 3.818 4 .47 0 .92-.086 1.335-.25.62 1.334 1.926 2.25 3.437 2.25 1.512 0 2.818-.916 3.437-2.25.415.163.865.248 1.336.248 2.11 0 3.818-1.79 3.818-4 0-.174-.012-.344-.033-.513 1.158-.687 1.943-1.99 1.943-3.484zm-6.616-3.334l-4.334 6.5c-.145.217-.382.334-.625.334-.143 0-.288-.04-.416-.126l-.115-.094-2.415-2.415c-.293-.293-.293-.768 0-1.06s.768-.294 1.06 0l1.77 1.767 3.825-5.74c.23-.345.696-.436 1.04-.207.346.23.44.696.21 1.04z"/></svg>
+                </span>
+              </a>
+              {% else %}
               <div class="author-name">{{ blog.display_author }}</div>
+              {% endif %}
               <div class="author-date">{{ blog.created_at|date:"M d, Y" }}</div>
             </div>
+            {% if blog.created_by %}
+              {% if not logged_in_user %}
+              <a href="{% url 'user:login' %}" class="follow-author-btn">+ Follow</a>
+              {% elif logged_in_user.id != blog.created_by.id %}
+              <button type="button" id="follow-author-btn" class="follow-author-btn {% if is_following_author %}following{% endif %}" data-url="{% url 'user:toggle_follow' blog.created_by.id %}">
+                {% if is_following_author %}Following{% else %}+ Follow{% endif %}
+              </button>
+              {% endif %}
+            {% endif %}
           </div>
           <div class="blog-stats">
             <span>
@@ -312,7 +341,14 @@
             <div class="comment-avatar">{{ comment.user.name|slice:":1"|upper|default:"U" }}</div>
             <div class="comment-content">
               <div class="comment-header">
-                <span class="comment-author">{{ comment.user.name }}</span>
+                <span class="comment-author">
+                  {{ comment.user.name }}
+                  {% if comment.user.has_blue_tick %}
+                  <span class="verified-badge" title="Verified">
+                    <svg viewBox="0 0 24 24" fill="#1d9bf0" width="13" height="13"><path d="M22.5 12.5c0-1.58-.875-2.95-2.148-3.6.154-.435.238-.905.238-1.4 0-2.21-1.71-3.998-3.818-3.998-.47 0-.92.084-1.336.25C14.818 2.415 13.51 1.5 12 1.5s-2.816.917-3.437 2.25c-.415-.165-.866-.25-1.336-.25-2.11 0-3.818 1.79-3.818 4 0 .494.083.964.237 1.4-1.272.65-2.147 2.018-2.147 3.6 0 1.495.782 2.798 1.942 3.486-.02.17-.032.34-.032.514 0 2.21 1.708 4 3.818 4 .47 0 .92-.086 1.335-.25.62 1.334 1.926 2.25 3.437 2.25 1.512 0 2.818-.916 3.437-2.25.415.163.865.248 1.336.248 2.11 0 3.818-1.79 3.818-4 0-.174-.012-.344-.033-.513 1.158-.687 1.943-1.99 1.943-3.484zm-6.616-3.334l-4.334 6.5c-.145.217-.382.334-.625.334-.143 0-.288-.04-.416-.126l-.115-.094-2.415-2.415c-.293-.293-.293-.768 0-1.06s.768-.294 1.06 0l1.77 1.767 3.825-5.74c.23-.345.696-.436 1.04-.207.346.23.44.696.21 1.04z"/></svg>
+                  </span>
+                  {% endif %}
+                </span>
                 <span class="comment-date">{{ comment.created_at|date:"M d, Y" }}</span>
               </div>
               <p class="comment-text">{{ comment.content }}</p>
@@ -344,6 +380,26 @@ function getCSRFToken() {
 document.addEventListener('DOMContentLoaded', function() {
   const csrftoken = getCSRFToken();
   
+  const followAuthorBtn = document.getElementById('follow-author-btn');
+  if (followAuthorBtn) {
+    followAuthorBtn.addEventListener('click', function() {
+      fetch(this.dataset.url, {
+        method: 'POST',
+        headers: { 'X-CSRFToken': csrftoken },
+        credentials: 'same-origin'
+      })
+      .then(r => r.json())
+      .then(data => {
+        if (data.error) { alert(data.error); return; }
+        followAuthorBtn.classList.toggle('following', data.following);
+        followAuthorBtn.textContent = data.following ? 'Following' : '+ Follow';
+        const badge = document.getElementById('author-verified-badge');
+        if (badge) badge.style.display = data.has_blue_tick ? 'inline-flex' : 'none';
+      })
+      .catch(err => console.error('Follow failed:', err));
+    });
+  }
+
   const likeBtn = document.getElementById('like-btn');
   if (likeBtn) {
     likeBtn.addEventListener('click', function() {
@@ -415,11 +471,14 @@ document.addEventListener('DOMContentLoaded', function() {
 
         const commentItem = document.createElement('div');
         commentItem.className = 'comment-item';
+        const badgeHtml = data.comment.user_verified
+          ? '<span class="verified-badge" title="Verified"><svg viewBox="0 0 24 24" fill="#1d9bf0" width="13" height="13"><path d="M22.5 12.5c0-1.58-.875-2.95-2.148-3.6.154-.435.238-.905.238-1.4 0-2.21-1.71-3.998-3.818-3.998-.47 0-.92.084-1.336.25C14.818 2.415 13.51 1.5 12 1.5s-2.816.917-3.437 2.25c-.415-.165-.866-.25-1.336-.25-2.11 0-3.818 1.79-3.818 4 0 .494.083.964.237 1.4-1.272.65-2.147 2.018-2.147 3.6 0 1.495.782 2.798 1.942 3.486-.02.17-.032.34-.032.514 0 2.21 1.708 4 3.818 4 .47 0 .92-.086 1.335-.25.62 1.334 1.926 2.25 3.437 2.25 1.512 0 2.818-.916 3.437-2.25.415.163.865.248 1.336.248 2.11 0 3.818-1.79 3.818-4 0-.174-.012-.344-.033-.513 1.158-.687 1.943-1.99 1.943-3.484zm-6.616-3.334l-4.334 6.5c-.145.217-.382.334-.625.334-.143 0-.288-.04-.416-.126l-.115-.094-2.415-2.415c-.293-.293-.293-.768 0-1.06s.768-.294 1.06 0l1.77 1.767 3.825-5.74c.23-.345.696-.436 1.04-.207.346.23.44.696.21 1.04z"/></svg></span>'
+          : '';
         commentItem.innerHTML = `
           <div class="comment-avatar">${data.comment.user_name.charAt(0).toUpperCase()}</div>
           <div class="comment-content">
             <div class="comment-header">
-              <span class="comment-author">${data.comment.user_name}</span>
+              <span class="comment-author">${data.comment.user_name} ${badgeHtml}</span>
               <span class="comment-date">${data.comment.created_at}</span>
             </div>
             <p class="comment-text">${data.comment.content}</p>

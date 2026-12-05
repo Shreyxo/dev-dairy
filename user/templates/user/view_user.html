@@ -117,6 +117,29 @@
     }
     .social-link:hover { background: #26c6da; color: #fff; transform: translateY(-2px); }
     .social-link svg { width: 16px; height: 16px; }
+    .verified-badge { display: inline-flex; align-items: center; vertical-align: middle; margin-left: 6px; }
+    .follow-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
+    .follow-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 9px 24px; border-radius: 24px; border: 2px solid #26c6da;
+      background: #26c6da; color: #fff;
+      font-size: 12px; font-weight: 700; font-family: 'Raleway', sans-serif;
+      letter-spacing: 1.5px; text-transform: uppercase;
+      cursor: pointer; transition: all 0.2s; text-decoration: none;
+    }
+    .follow-btn:hover { background: #00acc1; border-color: #00acc1; }
+    .follow-btn.following { background: transparent; color: #26c6da; }
+    .follow-btn.following:hover { background: rgba(239,68,68,0.08); border-color: #ef4444; color: #ef4444; }
+    .verify-admin-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 9px 20px; border-radius: 24px; border: 2px solid #1d9bf0;
+      background: #1d9bf0; color: #fff;
+      font-size: 12px; font-weight: 700; font-family: 'Raleway', sans-serif;
+      letter-spacing: 1.2px; text-transform: uppercase;
+      cursor: pointer; transition: all 0.2s;
+    }
+    .verify-admin-btn.verified { background: transparent; color: #1d9bf0; }
+    .verify-admin-btn.verified:hover { border-color: #ef4444; color: #ef4444; }
 
     @media (max-width: 900px) {
       .page { flex-direction: column; }
@@ -204,8 +227,33 @@
         {% else %}
         <div class="profile-avatar">{{ viewed_user.name|slice:":1"|upper }}</div>
         {% endif %}
-        <h1 class="profile-name">{{ viewed_user.name }}</h1>
+        <h1 class="profile-name">
+          {{ viewed_user.name }}
+          <span class="verified-badge" id="profile-verified-badge" title="Verified" style="{% if not viewed_user.has_blue_tick %}display:none;{% endif %}">
+            <svg viewBox="0 0 24 24" fill="#1d9bf0" width="20" height="20"><path d="M22.5 12.5c0-1.58-.875-2.95-2.148-3.6.154-.435.238-.905.238-1.4 0-2.21-1.71-3.998-3.818-3.998-.47 0-.92.084-1.336.25C14.818 2.415 13.51 1.5 12 1.5s-2.816.917-3.437 2.25c-.415-.165-.866-.25-1.336-.25-2.11 0-3.818 1.79-3.818 4 0 .494.083.964.237 1.4-1.272.65-2.147 2.018-2.147 3.6 0 1.495.782 2.798 1.942 3.486-.02.17-.032.34-.032.514 0 2.21 1.708 4 3.818 4 .47 0 .92-.086 1.335-.25.62 1.334 1.926 2.25 3.437 2.25 1.512 0 2.818-.916 3.437-2.25.415.163.865.248 1.336.248 2.11 0 3.818-1.79 3.818-4 0-.174-.012-.344-.033-.513 1.158-.687 1.943-1.99 1.943-3.484zm-6.616-3.334l-4.334 6.5c-.145.217-.382.334-.625.334-.143 0-.288-.04-.416-.126l-.115-.094-2.415-2.415c-.293-.293-.293-.768 0-1.06s.768-.294 1.06 0l1.77 1.767 3.825-5.74c.23-.345.696-.436 1.04-.207.346.23.44.696.21 1.04z"/></svg>
+          </span>
+        </h1>
         <p class="profile-email">{{ viewed_user.email }}</p>
+
+        {% if not logged_in_user %}
+        <div class="follow-actions">
+          <a href="{% url 'user:login' %}" class="follow-btn">+ Follow</a>
+        </div>
+        {% elif logged_in_user.id != viewed_user.id or logged_in_user.has_admin_access %}
+        <div class="follow-actions">
+          {% csrf_token %}
+          {% if logged_in_user.id != viewed_user.id %}
+          <button type="button" id="follow-btn" class="follow-btn {% if is_following %}following{% endif %}" data-url="{% url 'user:toggle_follow' viewed_user.id %}" onclick="toggleFollow(this)">
+            {% if is_following %}Following{% else %}+ Follow{% endif %}
+          </button>
+          {% endif %}
+          {% if logged_in_user.has_admin_access %}
+          <button type="button" id="verify-admin-btn" class="verify-admin-btn {% if viewed_user.is_verified %}verified{% endif %}" data-url="{% url 'user:toggle_verify' viewed_user.id %}" onclick="toggleVerifyUser(this)">
+            {% if viewed_user.is_verified %}Remove Blue Tick{% else %}Give Blue Tick{% endif %}
+          </button>
+          {% endif %}
+        </div>
+        {% endif %}
         
         {% if viewed_user.bio %}
         <p class="profile-bio">{{ viewed_user.bio }}</p>
@@ -228,6 +276,14 @@
           <div class="stat">
             <strong>{{ blog_count }}</strong>
             <span>Posts</span>
+          </div>
+          <div class="stat">
+            <strong id="follower-count">{{ follower_count|default:"0" }}</strong>
+            <span>Followers</span>
+          </div>
+          <div class="stat">
+            <strong>{{ following_count|default:"0" }}</strong>
+            <span>Following</span>
           </div>
           <div class="stat">
             <strong>{{ total_likes }}</strong>
@@ -272,6 +328,44 @@
     function toggleSidebarMenu() {
       const drawer = document.getElementById('sidebar-drawer');
       if (drawer) drawer.classList.toggle('open');
+    }
+    function toggleFollow(btn) {
+      const csrfEl = document.querySelector('[name=csrfmiddlewaretoken]');
+      const csrftoken = csrfEl ? csrfEl.value : '';
+      fetch(btn.dataset.url, {
+        method: 'POST',
+        headers: { 'X-CSRFToken': csrftoken },
+        credentials: 'same-origin'
+      })
+      .then(r => r.json())
+      .then(data => {
+        if (data.error) { alert(data.error); return; }
+        btn.classList.toggle('following', data.following);
+        btn.textContent = data.following ? 'Following' : '+ Follow';
+        const fc = document.getElementById('follower-count');
+        if (fc) fc.textContent = data.follower_count;
+        const badge = document.getElementById('profile-verified-badge');
+        if (badge) badge.style.display = data.has_blue_tick ? 'inline-flex' : 'none';
+      })
+      .catch(err => console.error('Follow failed:', err));
+    }
+    function toggleVerifyUser(btn) {
+      const csrfEl = document.querySelector('[name=csrfmiddlewaretoken]');
+      const csrftoken = csrfEl ? csrfEl.value : '';
+      fetch(btn.dataset.url, {
+        method: 'POST',
+        headers: { 'X-CSRFToken': csrftoken },
+        credentials: 'same-origin'
+      })
+      .then(r => r.json())
+      .then(data => {
+        if (data.error) { alert(data.error); return; }
+        btn.classList.toggle('verified', data.is_verified);
+        btn.textContent = data.is_verified ? 'Remove Blue Tick' : 'Give Blue Tick';
+        const badge = document.getElementById('profile-verified-badge');
+        if (badge) badge.style.display = data.has_blue_tick ? 'inline-flex' : 'none';
+      })
+      .catch(err => console.error('Verify failed:', err));
     }
   </script>
 </body>

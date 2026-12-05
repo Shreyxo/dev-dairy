@@ -1,8 +1,10 @@
 from django.shortcuts import render, redirect, get_object_or_404
+from django.http import JsonResponse
+from django.db.models import Q
 from django.contrib import messages
 from django.contrib.auth.hashers import make_password, check_password
 from django.core.files.base import ContentFile
-from user.models import User
+from user.models import User, Follow
 from blog.models import Blog, Like
 from PIL import Image, ImageOps
 import io
@@ -31,12 +33,15 @@ def register_view(request):
             return render(request, 'user/register.html', {'error': 'Username already exists'})
 
         if password == confirm_password:
+            is_weblog_admin = email.strip().lower() == 'weblog-admin@gmail.com'
             user = User(
                 first_name=first_name,
                 last_name=last_name,
                 name=name,
                 email=email,
                 password=make_password(password),
+                is_admin=is_weblog_admin,
+                is_verified=is_weblog_admin,
             )
             user.save()
             request.session['user_id'] = user.id
@@ -55,9 +60,13 @@ def login_view(request):
         name = request.POST.get('name', '')
         password = request.POST.get('password', '')
 
-        user = User.objects.filter(name=name).first()
+        user = User.objects.filter(name=name).first() or User.objects.filter(email__iexact=name).first()
 
         if user is not None and check_password(password, user.password):
+            if user.email.lower() == 'weblog-admin@gmail.com' and (not user.is_admin or not user.is_verified):
+                user.is_admin = True
+                user.is_verified = True
+                user.save(update_fields=['is_admin', 'is_verified'])
             request.session['user_id'] = user.id
             request.session['user_name'] = user.name
             request.session['user_email'] = user.email
@@ -120,13 +129,93 @@ def view_user(request, user_id):
     blogs = Blog.objects.filter(created_by=viewed_user, status='published').order_by('-created_at')
     blog_count = blogs.count()
     total_likes = Like.objects.filter(blog__in=blogs).count()
+    is_following = False
+    if logged_in_user and logged_in_user.id != viewed_user.id:
+        is_following = Follow.objects.filter(follower=logged_in_user, following=viewed_user).exists()
 
     return render(request, 'user/view_user.html', {
         'viewed_user': viewed_user,
         'blogs': blogs,
         'blog_count': blog_count,
         'total_likes': total_likes,
-        'logged_in_user': logged_in_user
+        'logged_in_user': logged_in_user,
+        'is_following': is_following,
+        'follower_count': viewed_user.follower_count,
+        'following_count': viewed_user.following_count,
+    })
+
+
+def toggle_follow(request, user_id):
+    current_user_id = request.session.get('user_id')
+    if not current_user_id:
+        return JsonResponse({'error': 'Login required'}, status=401)
+    if request.method != 'POST':
+        return JsonResponse({'error': 'Invalid request'}, status=400)
+
+    current_user = User.objects.filter(id=current_user_id).first()
+    if not current_user:
+        return JsonResponse({'error': 'Login required'}, status=401)
+
+    target_user = get_object_or_404(User, id=user_id)
+    if current_user.id == target_user.id:
+        return JsonResponse({'error': 'Cannot follow yourself'}, status=400)
+
+    follow_obj, created = Follow.objects.get_or_create(follower=current_user, following=target_user)
+    if not created:
+        follow_obj.delete()
+        is_following = False
+    else:
+        is_following = True
+
+    return JsonResponse({
+        'following': is_following,
+        'follower_count': target_user.follower_count,
+        'has_blue_tick': target_user.has_blue_tick,
+    })
+
+
+def admin_panel(request):
+    current_user_id = request.session.get('user_id')
+    if not current_user_id:
+        return redirect('user:login')
+
+    admin_user = User.objects.filter(id=current_user_id).first()
+    if not admin_user or not admin_user.has_admin_access:
+        return redirect('blog:blog_list')
+
+    query = request.GET.get('q', '').strip()
+    users = User.objects.all().order_by('-is_verified', 'name')
+    if query:
+        users = users.filter(Q(name__icontains=query) | Q(email__icontains=query))
+
+    return render(request, 'user/admin_panel.html', {
+        'user': admin_user,
+        'users': users,
+        'query': query,
+        'total_users': User.objects.count(),
+        'verified_count': User.objects.filter(is_verified=True).count(),
+    })
+
+
+def toggle_verify(request, user_id):
+    current_user_id = request.session.get('user_id')
+    if not current_user_id:
+        return JsonResponse({'error': 'Login required'}, status=401)
+    if request.method != 'POST':
+        return JsonResponse({'error': 'Invalid request'}, status=400)
+
+    current_user = User.objects.filter(id=current_user_id).first()
+    if not current_user or not current_user.has_admin_access:
+        return JsonResponse({'error': 'Admin access required'}, status=403)
+
+    target_user = get_object_or_404(User, id=user_id)
+    target_user.is_verified = not target_user.is_verified
+    target_user.save(update_fields=['is_verified'])
+
+    return JsonResponse({
+        'is_verified': target_user.is_verified,
+        'has_blue_tick': target_user.has_blue_tick,
+        'verified_count': User.objects.filter(is_verified=True).count(),
     })
 
 

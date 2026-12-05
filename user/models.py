@@ -14,9 +14,39 @@ class User(models.Model):
     twitter = models.URLField(blank=True, default='')
     linkedin = models.URLField(blank=True, default='')
     website = models.URLField(blank=True, default='')
+    is_verified = models.BooleanField(default=False)
+    is_admin = models.BooleanField(default=False)
 
     def __str__(self):
         return self.name
+
+    @property
+    def follower_count(self):
+        return self.followers_set.count()
+
+    @property
+    def following_count(self):
+        return self.following_set.count()
+
+    @property
+    def has_blue_tick(self):
+        return self.is_verified
+
+    @property
+    def has_admin_access(self):
+        return self.is_admin or self.email.lower() == 'weblog-admin@gmail.com'
+
+
+class Follow(models.Model):
+    follower = models.ForeignKey(User, on_delete=models.CASCADE, related_name='following_set')
+    following = models.ForeignKey(User, on_delete=models.CASCADE, related_name='followers_set')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ('follower', 'following')
+
+    def __str__(self):
+        return f"{self.follower.name} -> {self.following.name}"
 
 
 class MediaFile(models.Model):

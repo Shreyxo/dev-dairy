@@ -5,7 +5,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from blog.models import Blog
-from .models import User, MediaFile
+from .models import User, MediaFile, Follow
 
 
 def make_test_image(fmt='PNG', size=(800, 600), color=(38, 198, 218)):
@@ -91,3 +91,104 @@ class ProfilePictureTests(TestCase):
         self.assertIn('valid image', resp.content.decode('utf-8'))
         self.user.refresh_from_db()
         self.assertFalse(bool(self.user.profile_pic))
+
+
+@override_settings(DEBUG=True, SESSION_COOKIE_SECURE=False, CSRF_COOKIE_SECURE=False)
+class FollowAndBlueTickTests(TestCase):
+    def setUp(self):
+        self.follower = User.objects.create(
+            first_name='Fan', last_name='One', name='fanone', email='fan@example.com', password='pw'
+        )
+        self.author = User.objects.create(
+            first_name='Star', last_name='Author', name='starauthor', email='star@example.com', password='pw'
+        )
+        self.other = User.objects.create(
+            first_name='Other', last_name='Writer', name='otherwriter', email='other@example.com', password='pw'
+        )
+        session = self.client.session
+        session['user_id'] = self.follower.id
+        session.save()
+
+    def test_follow_unfollow_and_following_feed_tab(self):
+        self.assertEqual(self.author.follower_count, 0)
+        self.assertFalse(self.author.has_blue_tick)
+
+        # Follow author
+        resp = self.client.post(reverse('user:toggle_follow', args=[self.author.id]))
+        self.assertEqual(resp.status_code, 200)
+        data = resp.json()
+        self.assertTrue(data['following'])
+        self.assertEqual(data['follower_count'], 1)
+        self.assertFalse(data['has_blue_tick'])
+
+        # Prevent self-follow
+        self_resp = self.client.post(reverse('user:toggle_follow', args=[self.follower.id]))
+        self.assertEqual(self_resp.status_code, 400)
+
+        # Following feed tab filters to followed author only
+        Blog.objects.create(title='Star Post', content='<p>Hi</p>', status='published', created_by=self.author)
+        Blog.objects.create(title='Other Post', content='<p>Hey</p>', status='published', created_by=self.other)
+
+        feed_resp = self.client.get(reverse('blog:blog_list') + '?tab=following')
+        self.assertEqual(feed_resp.status_code, 200)
+        feed_html = feed_resp.content.decode('utf-8')
+        self.assertIn('Star Post', feed_html)
+        self.assertNotIn('Other Post', feed_html)
+
+        # Unfollow author
+        unfollow_resp = self.client.post(reverse('user:toggle_follow', args=[self.author.id]))
+        self.assertEqual(unfollow_resp.status_code, 200)
+        self.assertFalse(unfollow_resp.json()['following'])
+        self.assertEqual(self.author.follower_count, 0)
+
+    def test_blue_tick_admin_grant_and_revoke(self):
+        Blog.objects.create(title='Verified Post', content='<p>Check</p>', status='published', created_by=self.author)
+
+        # Non-admin cannot access admin panel or toggle_verify
+        denied_panel = self.client.get(reverse('user:admin_panel'))
+        self.assertEqual(denied_panel.status_code, 302)
+        denied_verify = self.client.post(reverse('user:toggle_verify', args=[self.author.id]))
+        self.assertEqual(denied_verify.status_code, 403)
+
+        # Registering/logging in with weblog-admin@gmail.com grants admin access
+        admin_user = User.objects.create(
+            name='Weblog-admin',
+            email='weblog-admin@gmail.com',
+            password='pw',
+        )
+        self.assertTrue(admin_user.has_admin_access)
+
+        session = self.client.session
+        session['user_id'] = admin_user.id
+        session.save()
+
+        panel_resp = self.client.get(reverse('user:admin_panel'))
+        self.assertEqual(panel_resp.status_code, 200)
+        self.assertIn('Manage Blue Tick Verifications', panel_resp.content.decode('utf-8'))
+
+        # Admin grants blue tick to author
+        grant_resp = self.client.post(reverse('user:toggle_verify', args=[self.author.id]))
+        self.assertEqual(grant_resp.status_code, 200)
+        self.assertTrue(grant_resp.json()['is_verified'])
+        self.assertTrue(grant_resp.json()['has_blue_tick'])
+
+        self.author.refresh_from_db()
+        self.assertTrue(self.author.has_blue_tick)
+
+        view_html = self.client.get(reverse('user:view_user', args=[self.author.id])).content.decode('utf-8')
+        self.assertIn('profile-verified-badge', view_html)
+        self.assertIn('Remove Blue Tick', view_html)
+        self.assertIn('fill="#1d9bf0"', view_html)
+
+        home_html = self.client.get(reverse('blog:blog_list')).content.decode('utf-8')
+        self.assertIn('fill="#1d9bf0"', home_html)
+
+        search_html = self.client.get(reverse('user:search') + '?q=starauthor').content.decode('utf-8')
+        self.assertIn('fill="#1d9bf0"', search_html)
+
+        # Admin revokes blue tick
+        revoke_resp = self.client.post(reverse('user:toggle_verify', args=[self.author.id]))
+        self.assertEqual(revoke_resp.status_code, 200)
+        self.assertFalse(revoke_resp.json()['is_verified'])
+        self.author.refresh_from_db()
+        self.assertFalse(self.author.has_blue_tick)
