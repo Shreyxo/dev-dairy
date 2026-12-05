@@ -1,5 +1,8 @@
+import html
+import re
 from django.shortcuts import render, redirect, get_object_or_404
 from django.http import JsonResponse
+from django.db.models import Count
 from django.utils.html import strip_tags
 from .models import Blog, Like, Comment
 from user.models import User, Follow
@@ -66,7 +69,14 @@ def blog_list(request):
     
     user_obj = get_current_user(request)
     
-    blogs = Blog.objects.select_related('created_by').filter(status='published')
+    blogs = (
+        Blog.objects.select_related('created_by')
+        .annotate(
+            likes_total=Count('likes', distinct=True),
+            comments_total=Count('comments', distinct=True),
+        )
+        .filter(status='published')
+    )
 
     if search_query:
         blogs = blogs.filter(title__icontains=search_query)
@@ -83,13 +93,27 @@ def blog_list(request):
     else:
         blogs = blogs.order_by('-created_at')
 
+    liked_blog_ids = set()
+    if user_obj:
+        liked_blog_ids = set(Like.objects.filter(user=user_obj).values_list('blog_id', flat=True))
+
     for blog in blogs:
         if blog.created_by:
             blog.display_author = blog.created_by.name or 'Anonymous'
             blog.author_verified = blog.created_by.has_blue_tick
+            try:
+                blog.author_profile_pic = blog.created_by.profile_pic.url if blog.created_by.profile_pic else None
+            except Exception:
+                blog.author_profile_pic = None
         else:
             blog.display_author = 'Anonymous'
             blog.author_verified = False
+            blog.author_profile_pic = None
+
+        spaced_html = re.sub(r'</?(?:p|div|br|li|h[1-6]|blockquote)[^>]*>', ' ', blog.content or '', flags=re.IGNORECASE)
+        plain_text = html.unescape(strip_tags(spaced_html)).replace('\xa0', ' ')
+        blog.excerpt = ' '.join(plain_text.split())
+        blog.user_liked = blog.id in liked_blog_ids
     
     categories = Blog.objects.values_list('category', flat=True).distinct()
     

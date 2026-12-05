@@ -29,42 +29,42 @@
 
     .sidebar-nav {
       width: 100%; display: flex; justify-content: space-between; align-items: center;
-      padding: 22px 20px 0;
+      gap: 12px; padding: 20px 14px 0;
     }
-    .brand { display: flex; align-items: center; }
-    .brand-text { font-size: 18px; font-weight: 800; color: #fff; letter-spacing: 2px; text-transform: uppercase; }
-    .brand-icon { width:15px; height:15px; background:#fff; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; margin:0 2px; }
+    .brand { display: flex; align-items: center; flex-shrink: 0; }
+    .brand-text { font-size: 15px; font-weight: 800; color: #fff; letter-spacing: 1.5px; text-transform: uppercase; }
+    .brand-icon { width:14px; height:14px; background:#fff; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; margin:0 2px; }
     .brand-icon svg { width:6px; height:6px; margin-left:1px; }
 
-    .nav-actions { display: flex; align-items: center; gap: 10px; }
+    .nav-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
     .menu-toggle {
       display: none; align-items: center; justify-content: center;
-      width: 34px; height: 34px; border-radius: 50%;
+      width: 28px; height: 28px; border-radius: 50%;
       background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.5);
       color: #fff; cursor: pointer; transition: all 0.2s;
     }
-    .menu-toggle svg { width: 16px; height: 16px; }
+    .menu-toggle svg { width: 14px; height: 14px; }
     .theme-toggle {
       display: inline-flex; align-items: center; justify-content: center;
-      width: 32px; height: 32px; border-radius: 50%;
+      width: 28px; height: 28px; border-radius: 50%;
       background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.5);
       color: #fff; cursor: pointer; transition: all 0.2s;
     }
     .theme-toggle:hover { background: rgba(255,255,255,0.28); }
-    .theme-toggle svg { width: 15px; height: 15px; }
+    .theme-toggle svg { width: 14px; height: 14px; }
     .theme-toggle .icon-sun { display: none; }
     html.dark .theme-toggle .icon-moon { display: none; }
     html.dark .theme-toggle .icon-sun { display: block; }
     .sidebar-drawer { width: 100%; }
     .profile-icon {
       display: flex; align-items: center; justify-content: center;
-      width: 32px; height: 32px; border-radius: 50%;
+      width: 28px; height: 28px; border-radius: 50%;
       background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.5);
       color: #fff; cursor: pointer; transition: all 0.2s; text-decoration: none;
     }
-    .profile-icon svg { width: 16px; height: 16px; }
+    .profile-icon svg { width: 14px; height: 14px; }
     .profile-icon:hover { background: rgba(255,255,255,0.28); }
-    .login-btn { background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.5); border-radius: 20px; color: #fff; font-size: 9px; font-weight: 700; font-family: 'Raleway', sans-serif; letter-spacing: 1.5px; text-transform: uppercase; padding: 6px 12px; cursor: pointer; transition: all 0.2s; text-decoration: none; }
+    .login-btn { background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.5); border-radius: 20px; color: #fff; font-size: 9px; font-weight: 700; font-family: 'Raleway', sans-serif; letter-spacing: 1px; text-transform: uppercase; padding: 5px 10px; cursor: pointer; transition: all 0.2s; text-decoration: none; }
     .login-btn:hover { background: rgba(255,255,255,0.28); }
 
     .sidebar-search {
@@ -146,9 +146,41 @@
     html.dark .search-title, html.dark .user-name { color: #f1f5f9; }
     html.dark .search-query, html.dark .user-email, html.dark .no-results { color: #94a3b8; }
     html.dark .user-card { background: #1e293b; box-shadow: 0 2px 10px rgba(0,0,0,0.3); }
+
+    /* ── LOADER ── */
+    .weblog-top-bar {
+      position: fixed; top: 0; left: 0; height: 3px; width: 0; z-index: 9999;
+      background: linear-gradient(90deg, #26c6da, #00e5ff, #26c6da);
+      transition: width 0.3s ease, opacity 0.2s ease; opacity: 0; pointer-events: none;
+    }
+    .weblog-top-bar.active { opacity: 1; width: 85%; animation: weblogBarPulse 1.4s ease-in-out infinite; }
+    @keyframes weblogBarPulse { 0% { width: 20%; } 50% { width: 78%; } 100% { width: 92%; } }
+    .weblog-loader-overlay {
+      position: fixed; inset: 0; z-index: 9998;
+      background: rgba(240, 244, 247, 0.65); backdrop-filter: blur(2px);
+      display: none; align-items: center; justify-content: center; flex-direction: column; gap: 12px;
+    }
+    html.dark .weblog-loader-overlay { background: rgba(15, 23, 42, 0.72); }
+    .weblog-loader-overlay.show { display: flex; }
+    .weblog-spinner {
+      width: 40px; height: 40px; border-radius: 50%;
+      border: 3px solid rgba(38, 198, 218, 0.22);
+      border-top-color: #26c6da;
+      animation: weblogSpin 0.75s linear infinite;
+    }
+    .weblog-loader-text {
+      font-size: 11px; font-weight: 700; letter-spacing: 2px;
+      text-transform: uppercase; color: #26c6da;
+    }
+    @keyframes weblogSpin { to { transform: rotate(360deg); } }
   </style>
 </head>
 <body>
+<div class="weblog-top-bar" id="weblog-top-bar"></div>
+<div class="weblog-loader-overlay" id="weblog-loader" aria-live="polite" aria-busy="true">
+  <div class="weblog-spinner"></div>
+  <span class="weblog-loader-text">Loading...</span>
+</div>
   <div class="page">
     <div class="sidebar">
       <div class="circle c1"></div><div class="circle c2"></div>
@@ -267,5 +299,57 @@
       if (drawer) drawer.classList.toggle('open');
     }
   </script>
+<script>
+(function() {
+  const bar = document.getElementById('weblog-top-bar');
+  const overlay = document.getElementById('weblog-loader');
+  let overlayTimer = null;
+  let pendingFetches = 0;
+
+  window.showPageLoader = function(immediateOverlay) {
+    if (bar) bar.classList.add('active');
+    if (overlay) {
+      clearTimeout(overlayTimer);
+      if (immediateOverlay) {
+        overlay.classList.add('show');
+      } else {
+        overlayTimer = setTimeout(() => overlay.classList.add('show'), 180);
+      }
+    }
+  };
+  window.hidePageLoader = function() {
+    clearTimeout(overlayTimer);
+    if (bar) bar.classList.remove('active');
+    if (overlay) overlay.classList.remove('show');
+  };
+
+  window.addEventListener('pageshow', window.hidePageLoader);
+
+  document.addEventListener('click', function(e) {
+    if (e.defaultPrevented) return;
+    const link = e.target.closest('a[href]');
+    if (!link) return;
+    const href = link.getAttribute('href');
+    if (!href || href.startsWith('#') || href.startsWith('javascript:') || link.target === '_blank' || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    window.showPageLoader(false);
+  });
+
+  document.addEventListener('submit', function(e) {
+    if (!e.defaultPrevented) window.showPageLoader(true);
+  });
+
+  if (window.fetch) {
+    const origFetch = window.fetch;
+    window.fetch = function() {
+      pendingFetches++;
+      window.showPageLoader(false);
+      return origFetch.apply(this, arguments).finally(function() {
+        pendingFetches = Math.max(0, pendingFetches - 1);
+        if (pendingFetches === 0) window.hidePageLoader();
+      });
+    };
+  }
+})();
+</script>
 </body>
 </html>

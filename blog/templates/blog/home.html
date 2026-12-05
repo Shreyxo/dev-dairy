@@ -39,29 +39,29 @@
     .sidebar-nav {
       width: 100%; display: flex;
       justify-content: space-between; align-items: center;
-      padding: 22px 20px 0;
+      gap: 12px; padding: 20px 14px 0;
     }
-    .brand { display: flex; align-items: center; }
-    .brand-text { font-size: 18px; font-weight: 800; color: #fff; letter-spacing: 2px; text-transform: uppercase; }
-    .brand-icon { width:15px; height:15px; background:#fff; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; margin:0 2px; }
+    .brand { display: flex; align-items: center; flex-shrink: 0; }
+    .brand-text { font-size: 15px; font-weight: 800; color: #fff; letter-spacing: 1.5px; text-transform: uppercase; }
+    .brand-icon { width:14px; height:14px; background:#fff; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; margin:0 2px; }
     .brand-icon svg { width:6px; height:6px; margin-left:1px; }
 
-    .nav-actions { display: flex; align-items: center; gap: 10px; }
+    .nav-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
     .menu-toggle {
       display: none; align-items: center; justify-content: center;
-      width: 34px; height: 34px; border-radius: 50%;
+      width: 28px; height: 28px; border-radius: 50%;
       background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.5);
       color: #fff; cursor: pointer; transition: all 0.2s;
     }
-    .menu-toggle svg { width: 16px; height: 16px; }
+    .menu-toggle svg { width: 14px; height: 14px; }
     .theme-toggle {
       display: inline-flex; align-items: center; justify-content: center;
-      width: 32px; height: 32px; border-radius: 50%;
+      width: 28px; height: 28px; border-radius: 50%;
       background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.5);
       color: #fff; cursor: pointer; transition: all 0.2s;
     }
     .theme-toggle:hover { background: rgba(255,255,255,0.28); }
-    .theme-toggle svg { width: 15px; height: 15px; }
+    .theme-toggle svg { width: 14px; height: 14px; }
     .theme-toggle .icon-sun { display: none; }
     html.dark .theme-toggle .icon-moon { display: none; }
     html.dark .theme-toggle .icon-sun { display: block; }
@@ -70,18 +70,18 @@
     .login-btn {
       background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.5);
       border-radius: 20px; color: #fff; font-size: 9px; font-weight: 700;
-      font-family: 'Raleway', sans-serif; letter-spacing: 1.5px; text-transform: uppercase;
-      padding: 6px 12px; cursor: pointer; transition: all 0.2s; text-decoration: none;
+      font-family: 'Raleway', sans-serif; letter-spacing: 1px; text-transform: uppercase;
+      padding: 5px 10px; cursor: pointer; transition: all 0.2s; text-decoration: none;
     }
     .login-btn:hover { background: rgba(255,255,255,0.28); }
 
     .profile-icon {
       display: flex; align-items: center; justify-content: center;
-      width: 32px; height: 32px; border-radius: 50%;
+      width: 28px; height: 28px; border-radius: 50%;
       background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.5);
       color: #fff; cursor: pointer; transition: all 0.2s; text-decoration: none;
     }
-    .profile-icon svg { width: 16px; height: 16px; }
+    .profile-icon svg { width: 14px; height: 14px; }
     .profile-icon:hover { background: rgba(255,255,255,0.28); }
 
     /* Search in sidebar */
@@ -321,39 +321,97 @@
     }
     .card-meta svg { width: 10px; height: 10px; }
 
-    /* List view blog rows */
-    .blog-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 24px; }
-    .blog-row {
-      background: #fff; border-radius: 4px;
-      padding: 16px 20px; display: flex; align-items: center; gap: 16px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.05); cursor: pointer;
-      transition: all 0.2s; border-left: 3px solid transparent;
+    /* X-style feed stream */
+    .feed-stream {
+      max-width: 720px;
+      margin: 0 auto 28px;
+      display: flex;
+      flex-direction: column;
+      background: #fff;
+      border: 1px solid #e6ecf0;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+    }
+    .x-post {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      padding: 18px 20px;
+      border-bottom: 1px solid #eef2f6;
       text-decoration: none;
+      color: inherit;
+      transition: background 0.18s ease;
+      cursor: pointer;
     }
-    .blog-row:hover { border-left-color: #26c6da; transform: translateX(2px); }
-    .row-num { font-size: 18px; font-weight: 800; color: #eee; min-width: 30px; }
-    .row-info { flex: 1; min-width: 0; }
-    .row-title { font-size: 13px; font-weight: 700; color: #333; margin-bottom: 4px; word-wrap: break-word; }
-    .row-meta { display: flex; flex-wrap: wrap; gap: 8px 14px; }
-    .row-meta span { font-size: 10px; color: #bbb; font-weight: 600; letter-spacing: 0.5px; display: flex; align-items: center; gap: 4px; }
-    .verified-badge { display: inline-flex; align-items: center; vertical-align: middle; }
-    .row-meta svg { width: 11px; height: 11px; }
-    .row-tag {
-      font-size: 8px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase;
-      padding: 3px 10px; border-radius: 20px;
-      background: rgba(38,198,218,0.1); color: #26c6da;
-    }
-
-    /* Pagination */
-    .pagination { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 0 16px; }
-    .page-btn {
-      width: 32px; height: 32px; border-radius: 4px;
-      border: 1px solid #e8e8e8; background: #fff;
-      font-size: 11px; font-weight: 700; font-family: 'Raleway', sans-serif;
-      color: #888; cursor: pointer; transition: all 0.2s;
+    .x-post:last-child { border-bottom: none; }
+    .x-post:hover { background: #f8fafc; }
+    .x-avatar {
+      width: 42px; height: 42px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #26c6da, #00838f);
+      color: #fff; font-size: 16px; font-weight: 800;
       display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; overflow: hidden;
     }
-    .page-btn:hover, .page-btn.active { background: #26c6da; border-color: #26c6da; color: #fff; }
+    .x-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .x-body { flex: 1; min-width: 0; }
+    .x-header {
+      display: flex; align-items: center; flex-wrap: wrap;
+      gap: 6px; margin-bottom: 6px;
+    }
+    .x-author {
+      font-size: 13.5px; font-weight: 800; color: #0f172a;
+      display: inline-flex; align-items: center; gap: 4px;
+    }
+    .verified-badge { display: inline-flex; align-items: center; vertical-align: middle; }
+    .x-dot, .x-date { font-size: 12px; color: #64748b; font-weight: 500; }
+    .x-tag {
+      margin-left: auto;
+      font-size: 9px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase;
+      padding: 3px 10px; border-radius: 20px;
+      background: rgba(38,198,218,0.12); color: #0097a7;
+    }
+    .x-title {
+      font-size: 16px; font-weight: 800; color: #0f172a;
+      line-height: 1.38; margin-bottom: 6px;
+      word-wrap: break-word;
+    }
+    .x-excerpt {
+      font-size: 13.5px; color: #475569; line-height: 1.55;
+      display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
+      overflow: hidden; word-wrap: break-word;
+    }
+    .x-media {
+      margin-top: 12px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid #e2e8f0;
+      max-height: 260px;
+    }
+    .x-media img {
+      width: 100%; max-height: 260px;
+      object-fit: cover; display: block;
+    }
+    .x-actions {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 10px;
+      margin-top: 12px;
+    }
+    .x-metrics {
+      display: flex; align-items: center; gap: 22px;
+    }
+    .x-metric {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 12px; font-weight: 600; color: #64748b;
+    }
+    .x-metric svg { width: 15px; height: 15px; }
+    .x-metric.liked { color: #e11d48; }
+    .x-read-more {
+      font-size: 11px; font-weight: 700; color: #26c6da;
+      letter-spacing: 0.4px;
+    }
+    .section-label { max-width: 720px; margin: 0 auto 14px; }
 
     @media (max-width: 900px) {
       html, body { height: auto; overflow: auto; overflow-x: hidden; }
@@ -374,10 +432,12 @@
       .topbar-right { width: 100%; justify-content: space-between; }
       .sort-select { flex: 1; min-width: 0; }
       .blog-grid { grid-template-columns: 1fr; }
-      .blog-row { flex-wrap: wrap; padding: 14px 16px; gap: 10px 12px; }
-      .row-num { font-size: 15px; min-width: 24px; }
-      .row-tag { margin-left: auto; }
-      .pagination { flex-wrap: wrap; }
+      .content { padding: 14px 12px; }
+      .x-post { padding: 14px; gap: 10px; }
+      .x-avatar { width: 36px; height: 36px; font-size: 14px; }
+      .x-title { font-size: 15px; }
+      .x-excerpt { font-size: 13px; }
+      .x-metrics { gap: 16px; }
     }
 
     /* ── DARK MODE ── */
@@ -387,19 +447,52 @@
     html.dark .tab { color: #94a3b8; }
     html.dark .tab:hover, html.dark .tab.active { color: #26c6da; }
     html.dark .sort-select { background: #0f172a; border-color: #334155; color: #cbd5e1; }
-    html.dark .featured-card, html.dark .blog-card, html.dark .blog-row { background: #1e293b; box-shadow: 0 2px 10px rgba(0,0,0,0.3); }
-    html.dark .featured-title, html.dark .card-title, html.dark .row-title { color: #f1f5f9; }
-    html.dark .featured-excerpt, html.dark .card-excerpt, html.dark .author-info .author-name, html.dark .mini-name { color: #cbd5e1; }
-    html.dark .row-num { color: #334155; }
-    html.dark .row-meta span, html.dark .card-meta span { color: #94a3b8; }
-    html.dark .card-footer { border-top-color: #334155; }
+    html.dark .feed-stream { background: #1e293b; border-color: #334155; box-shadow: 0 2px 12px rgba(0,0,0,0.35); }
+    html.dark .x-post { border-bottom-color: #334155; }
+    html.dark .x-post:hover { background: #263349; }
+    html.dark .x-author, html.dark .x-title { color: #f8fafc; }
+    html.dark .x-excerpt { color: #cbd5e1; }
+    html.dark .x-dot, html.dark .x-date, html.dark .x-metric { color: #94a3b8; }
+    html.dark .x-metric.liked { color: #fb7185; }
+    html.dark .x-tag { background: rgba(38,198,218,0.16); color: #26c6da; }
+    html.dark .x-media { border-color: #334155; }
     html.dark .section-label { color: #94a3b8; }
     html.dark .section-label::after { background: #334155; }
-    html.dark .page-btn { background: #1e293b; border-color: #334155; color: #cbd5e1; }
-    html.dark .page-btn:hover, html.dark .page-btn.active { background: #26c6da; border-color: #26c6da; color: #fff; }
+
+    /* ── LOADER ── */
+    .weblog-top-bar {
+      position: fixed; top: 0; left: 0; height: 3px; width: 0; z-index: 9999;
+      background: linear-gradient(90deg, #26c6da, #00e5ff, #26c6da);
+      transition: width 0.3s ease, opacity 0.2s ease; opacity: 0; pointer-events: none;
+    }
+    .weblog-top-bar.active { opacity: 1; width: 85%; animation: weblogBarPulse 1.4s ease-in-out infinite; }
+    @keyframes weblogBarPulse { 0% { width: 20%; } 50% { width: 78%; } 100% { width: 92%; } }
+    .weblog-loader-overlay {
+      position: fixed; inset: 0; z-index: 9998;
+      background: rgba(240, 244, 247, 0.65); backdrop-filter: blur(2px);
+      display: none; align-items: center; justify-content: center; flex-direction: column; gap: 12px;
+    }
+    html.dark .weblog-loader-overlay { background: rgba(15, 23, 42, 0.72); }
+    .weblog-loader-overlay.show { display: flex; }
+    .weblog-spinner {
+      width: 40px; height: 40px; border-radius: 50%;
+      border: 3px solid rgba(38, 198, 218, 0.22);
+      border-top-color: #26c6da;
+      animation: weblogSpin 0.75s linear infinite;
+    }
+    .weblog-loader-text {
+      font-size: 11px; font-weight: 700; letter-spacing: 2px;
+      text-transform: uppercase; color: #26c6da;
+    }
+    @keyframes weblogSpin { to { transform: rotate(360deg); } }
   </style>
 </head>
 <body>
+<div class="weblog-top-bar" id="weblog-top-bar"></div>
+<div class="weblog-loader-overlay" id="weblog-loader" aria-live="polite" aria-busy="true">
+  <div class="weblog-spinner"></div>
+  <span class="weblog-loader-text">Loading...</span>
+</div>
 <div class="page">
 
   <!-- ── SIDEBAR ── -->
@@ -519,7 +612,7 @@
         {% endif %}
       </div>
       <div class="topbar-right">
-        <select class="sort-select" onchange="window.location.href='{% url 'blog:blog_list' %}?tab={{ current_tab|default:'recommended' }}&category=' + this.value">
+        <select class="sort-select" onchange="if(window.showPageLoader)window.showPageLoader(false); window.location.href='{% url 'blog:blog_list' %}?tab={{ current_tab|default:'recommended' }}&category=' + this.value">
           <option value="">All Categories</option>
           {% for cat in categories %}
           <option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat|title }}</option>
@@ -538,55 +631,67 @@
     <div class="content" id="main-content">
 
       {% if blogs %}
-      <div class="section-label">All Recent Posts</div>
-      <div class="blog-list">
+      <div class="section-label">Posts</div>
+      <div class="feed-stream">
         {% for blog in blogs %}
-        <a href="{% url 'blog:blog_detail' blog.id %}" class="blog-row">
-          <div class="row-num">{{ forloop.counter|stringformat:"02d" }}</div>
-          <div class="row-info">
-            <div class="row-title">{{ blog.title }}</div>
-            <div class="row-meta">
-              <span>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <a href="{% url 'blog:blog_detail' blog.id %}" class="x-post">
+          <div class="x-avatar">
+            {% if blog.author_profile_pic %}
+            <img src="{{ blog.author_profile_pic }}" alt="{{ blog.display_author }}">
+            {% else %}
+            {{ blog.display_author|slice:":1"|upper }}
+            {% endif %}
+          </div>
+          <div class="x-body">
+            <div class="x-header">
+              <span class="x-author">
                 {{ blog.display_author }}
                 {% if blog.author_verified %}
                 <span class="verified-badge" title="Verified">
-                  <svg viewBox="0 0 24 24" fill="#1d9bf0" width="12" height="12"><path d="M22.5 12.5c0-1.58-.875-2.95-2.148-3.6.154-.435.238-.905.238-1.4 0-2.21-1.71-3.998-3.818-3.998-.47 0-.92.084-1.336.25C14.818 2.415 13.51 1.5 12 1.5s-2.816.917-3.437 2.25c-.415-.165-.866-.25-1.336-.25-2.11 0-3.818 1.79-3.818 4 0 .494.083.964.237 1.4-1.272.65-2.147 2.018-2.147 3.6 0 1.495.782 2.798 1.942 3.486-.02.17-.032.34-.032.514 0 2.21 1.708 4 3.818 4 .47 0 .92-.086 1.335-.25.62 1.334 1.926 2.25 3.437 2.25 1.512 0 2.818-.916 3.437-2.25.415.163.865.248 1.336.248 2.11 0 3.818-1.79 3.818-4 0-.174-.012-.344-.033-.513 1.158-.687 1.943-1.99 1.943-3.484zm-6.616-3.334l-4.334 6.5c-.145.217-.382.334-.625.334-.143 0-.288-.04-.416-.126l-.115-.094-2.415-2.415c-.293-.293-.293-.768 0-1.06s.768-.294 1.06 0l1.77 1.767 3.825-5.74c.23-.345.696-.436 1.04-.207.346.23.44.696.21 1.04z"/></svg>
+                  <svg viewBox="0 0 24 24" fill="#1d9bf0" width="14" height="14"><path d="M22.5 12.5c0-1.58-.875-2.95-2.148-3.6.154-.435.238-.905.238-1.4 0-2.21-1.71-3.998-3.818-3.998-.47 0-.92.084-1.336.25C14.818 2.415 13.51 1.5 12 1.5s-2.816.917-3.437 2.25c-.415-.165-.866-.25-1.336-.25-2.11 0-3.818 1.79-3.818 4 0 .494.083.964.237 1.4-1.272.65-2.147 2.018-2.147 3.6 0 1.495.782 2.798 1.942 3.486-.02.17-.032.34-.032.514 0 2.21 1.708 4 3.818 4 .47 0 .92-.086 1.335-.25.62 1.334 1.926 2.25 3.437 2.25 1.512 0 2.818-.916 3.437-2.25.415.163.865.248 1.336.248 2.11 0 3.818-1.79 3.818-4 0-.174-.012-.344-.033-.513 1.158-.687 1.943-1.99 1.943-3.484zm-6.616-3.334l-4.334 6.5c-.145.217-.382.334-.625.334-.143 0-.288-.04-.416-.126l-.115-.094-2.415-2.415c-.293-.293-.293-.768 0-1.06s.768-.294 1.06 0l1.77 1.767 3.825-5.74c.23-.345.696-.436 1.04-.207.346.23.44.696.21 1.04z"/></svg>
                 </span>
                 {% endif %}
               </span>
-              <span>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-                {{ blog.created_at|date:"M d, Y" }}
-              </span>
-              <span>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-                {{ blog.views|default:"0" }} views
-              </span>
+              <span class="x-dot">·</span>
+              <span class="x-date">{{ blog.created_at|date:"M d, Y" }}</span>
+              <span class="x-tag">{{ blog.category|default:"General" }}</span>
+            </div>
+
+            <h2 class="x-title">{{ blog.title }}</h2>
+            {% if blog.excerpt %}
+            <p class="x-excerpt">{{ blog.excerpt|truncatechars:240 }}</p>
+            {% endif %}
+
+            {% if blog.img %}
+            <div class="x-media">
+              <img src="{{ blog.img.url }}" alt="{{ blog.title }}">
+            </div>
+            {% endif %}
+
+            <div class="x-actions">
+              <div class="x-metrics">
+                <span class="x-metric" title="Comments">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                  {{ blog.comments_total|default:"0" }}
+                </span>
+                <span class="x-metric {% if blog.user_liked %}liked{% endif %}" title="Likes">
+                  <svg viewBox="0 0 24 24" fill="{% if blog.user_liked %}currentColor{% else %}none{% endif %}" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                  {{ blog.likes_total|default:"0" }}
+                </span>
+                <span class="x-metric" title="Views">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                  {{ blog.views|default:"0" }}
+                </span>
+              </div>
+              <span class="x-read-more">Read post &amp; comments →</span>
             </div>
           </div>
-          <span class="row-tag">{{ blog.category|default:"General" }}</span>
         </a>
         {% endfor %}
       </div>
       {% else %}
       <div class="section-label">No Posts Yet</div>
       {% endif %}
-
-      <!-- Pagination -->
-      <div class="pagination">
-        <button class="page-btn">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="12" height="12"><polyline points="15 18 9 12 15 6"/></svg>
-        </button>
-        <button class="page-btn active">1</button>
-        <button class="page-btn">2</button>
-        <button class="page-btn">3</button>
-        <button class="page-btn">4</button>
-        <button class="page-btn">5</button>
-        <button class="page-btn">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="12" height="12"><polyline points="9 18 15 12 9 6"/></svg>
-        </button>
-      </div>
 
     </div>
   </div>
@@ -601,12 +706,6 @@
     const drawer = document.getElementById('sidebar-drawer');
     if (drawer) drawer.classList.toggle('open');
   }
-  document.querySelectorAll('.page-btn').forEach(btn => {
-    btn.addEventListener('click', function() {
-      document.querySelectorAll('.page-btn').forEach(b => b.classList.remove('active'));
-      this.classList.add('active');
-    });
-  });
   document.querySelectorAll('.cat-item').forEach(item => {
     item.addEventListener('click', function(e) {
       if (!this.querySelector('form')) {
@@ -616,6 +715,58 @@
       }
     });
   });
+</script>
+<script>
+(function() {
+  const bar = document.getElementById('weblog-top-bar');
+  const overlay = document.getElementById('weblog-loader');
+  let overlayTimer = null;
+  let pendingFetches = 0;
+
+  window.showPageLoader = function(immediateOverlay) {
+    if (bar) bar.classList.add('active');
+    if (overlay) {
+      clearTimeout(overlayTimer);
+      if (immediateOverlay) {
+        overlay.classList.add('show');
+      } else {
+        overlayTimer = setTimeout(() => overlay.classList.add('show'), 180);
+      }
+    }
+  };
+  window.hidePageLoader = function() {
+    clearTimeout(overlayTimer);
+    if (bar) bar.classList.remove('active');
+    if (overlay) overlay.classList.remove('show');
+  };
+
+  window.addEventListener('pageshow', window.hidePageLoader);
+
+  document.addEventListener('click', function(e) {
+    if (e.defaultPrevented) return;
+    const link = e.target.closest('a[href]');
+    if (!link) return;
+    const href = link.getAttribute('href');
+    if (!href || href.startsWith('#') || href.startsWith('javascript:') || link.target === '_blank' || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    window.showPageLoader(false);
+  });
+
+  document.addEventListener('submit', function(e) {
+    if (!e.defaultPrevented) window.showPageLoader(true);
+  });
+
+  if (window.fetch) {
+    const origFetch = window.fetch;
+    window.fetch = function() {
+      pendingFetches++;
+      window.showPageLoader(false);
+      return origFetch.apply(this, arguments).finally(function() {
+        pendingFetches = Math.max(0, pendingFetches - 1);
+        if (pendingFetches === 0) window.hidePageLoader();
+      });
+    };
+  }
+})();
 </script>
 </body>
 </html>

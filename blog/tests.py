@@ -1,7 +1,7 @@
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from user.models import User
-from .models import Blog
+from .models import Blog, Comment, Like
 
 
 @override_settings(DEBUG=True, SESSION_COOKIE_SECURE=False, CSRF_COOKIE_SECURE=False)
@@ -112,6 +112,8 @@ class BlogContentAndEmojiTests(TestCase):
             self.assertIn('toggleSidebarMenu', html)
             self.assertIn('sidebar-drawer', html)
             self.assertIn('toggleTheme', html)
+            self.assertIn('weblog-loader', html)
+            self.assertIn('showPageLoader', html)
             self.assertIn('WEBL', html)
             self.assertNotIn('>WEB<', html)
             self.assertNotIn('.sidebar > * {', html)
@@ -126,5 +128,26 @@ class BlogContentAndEmojiTests(TestCase):
             self.assertIn('name="viewport"', html)
             self.assertIn('max-width:', html)
             self.assertIn('toggleTheme', html)
+            self.assertIn('weblog-loader', html)
+            self.assertIn('showPageLoader', html)
             self.assertIn('WEBL', html)
             self.assertNotIn('>WEB<', html)
+
+    def test_home_feed_shows_x_style_heading_excerpt_counts_and_detail_link(self):
+        blog = Blog.objects.create(
+            title='X Style Post Title',
+            content='<p>First paragraph &nbsp; with <b>bold</b> text 🚀</p><div>Second line</div>',
+            category='technology',
+            status='published',
+            created_by=self.user,
+        )
+        Like.objects.create(blog=blog, user=self.user)
+        Comment.objects.create(blog=blog, user=self.user, content='Nice post!')
+
+        resp = self.client.get(reverse('blog:blog_list'))
+        self.assertEqual(resp.status_code, 200)
+        html_body = resp.content.decode('utf-8')
+        self.assertIn('x-post', html_body)
+        self.assertIn('X Style Post Title', html_body)
+        self.assertIn('First paragraph with bold text 🚀 Second line', html_body)
+        self.assertIn(reverse('blog:blog_detail', args=[blog.id]), html_body)
