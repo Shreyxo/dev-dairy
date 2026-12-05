@@ -111,6 +111,9 @@ class BlogContentAndEmojiTests(TestCase):
             self.assertIn('name="viewport"', html)
             self.assertIn('toggleSidebarMenu', html)
             self.assertIn('sidebar-drawer', html)
+            self.assertIn('toggleTheme', html)
+            self.assertIn('WEBL', html)
+            self.assertNotIn('>WEB<', html)
             self.assertNotIn('.sidebar > * {', html)
 
         self.client.logout()
@@ -122,3 +125,6 @@ class BlogContentAndEmojiTests(TestCase):
             html = resp.content.decode('utf-8')
             self.assertIn('name="viewport"', html)
             self.assertIn('max-width:', html)
+            self.assertIn('toggleTheme', html)
+            self.assertIn('WEBL', html)
+            self.assertNotIn('>WEB<', html)

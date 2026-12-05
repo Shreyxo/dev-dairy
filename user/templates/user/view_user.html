@@ -3,7 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{{ viewed_user.name }} - Weblog</title>
+  <title>{{ viewed_user.name }} - WeBlog</title>
+  <script>
+    (function() {
+      const saved = localStorage.getItem('weblog-theme');
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      if (saved === 'dark' || (!saved && prefersDark)) document.documentElement.classList.add('dark');
+    })();
+  </script>
   <link href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;600;700;800&display=swap" rel="stylesheet">
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -37,6 +44,17 @@
       color: #fff; cursor: pointer; transition: all 0.2s;
     }
     .menu-toggle svg { width: 16px; height: 16px; }
+    .theme-toggle {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 32px; height: 32px; border-radius: 50%;
+      background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.5);
+      color: #fff; cursor: pointer; transition: all 0.2s;
+    }
+    .theme-toggle:hover { background: rgba(255,255,255,0.28); }
+    .theme-toggle svg { width: 15px; height: 15px; }
+    .theme-toggle .icon-sun { display: none; }
+    html.dark .theme-toggle .icon-moon { display: none; }
+    html.dark .theme-toggle .icon-sun { display: block; }
     .sidebar-drawer { width: 100%; }
     .profile-icon {
       display: flex; align-items: center; justify-content: center;
@@ -117,6 +135,14 @@
       .stats-row { gap: 24px; }
       .blogs-grid { grid-template-columns: 1fr; }
     }
+
+    /* ── DARK MODE ── */
+    html.dark, html.dark body { background: #0f172a; color: #e2e8f0; }
+    html.dark .profile-header, html.dark .blog-card { background: #1e293b; box-shadow: 0 2px 12px rgba(0,0,0,0.3); }
+    html.dark .profile-name, html.dark .section-title, html.dark .blog-title, html.dark .stat strong { color: #f1f5f9; }
+    html.dark .profile-email, html.dark .profile-bio, html.dark .stat span, html.dark .blog-meta { color: #94a3b8; }
+    html.dark .stats-row { border-color: #334155; }
+    html.dark .social-link { background: #0f172a; color: #cbd5e1; }
   </style>
 </head>
 <body>
@@ -127,11 +153,15 @@
 
       <div class="sidebar-nav">
         <div class="brand">
-          <span class="brand-text">WEB</span>
+          <span class="brand-text">WEBL</span>
           <div class="brand-icon"><svg viewBox="0 0 24 24" fill="#26c6da"><polygon points="5,3 19,12 5,21"/></svg></div>
           <span class="brand-text">G</span>
         </div>
         <div class="nav-actions">
+          <button type="button" class="theme-toggle" onclick="toggleTheme()" title="Toggle Light/Dark Mode" aria-label="Toggle Light/Dark Mode">
+            <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          </button>
         {% if logged_in_user %}
           <a href="{% url 'user:profile' %}" class="profile-icon" title="Profile">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
@@ -235,6 +265,10 @@
     </div>
   </div>
   <script>
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem('weblog-theme', isDark ? 'dark' : 'light');
+    }
     function toggleSidebarMenu() {
       const drawer = document.getElementById('sidebar-drawer');
       if (drawer) drawer.classList.toggle('open');

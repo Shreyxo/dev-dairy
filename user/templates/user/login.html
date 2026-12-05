@@ -4,6 +4,13 @@
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>WeBlog — Login</title>
+  <script>
+    (function() {
+      const saved = localStorage.getItem('weblog-theme');
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      if (saved === 'dark' || (!saved && prefersDark)) document.documentElement.classList.add('dark');
+    })();
+  </script>
   <link href="https://fonts.googleapis.com/css2?family=Raleway:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -134,7 +141,21 @@
       align-items: center;
       justify-content: center;
       padding: 50px 50px;
+      position: relative;
     }
+    .theme-toggle {
+      position: absolute; top: 16px; right: 16px;
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 34px; height: 34px; border-radius: 50%;
+      background: #f1f5f9; border: 1px solid #e2e8f0;
+      color: #475569; cursor: pointer; transition: all 0.2s;
+    }
+    .theme-toggle:hover { background: #e2e8f0; }
+    .theme-toggle svg { width: 16px; height: 16px; }
+    .theme-toggle .icon-sun { display: none; }
+    html.dark .theme-toggle { background: #0f172a; border-color: #334155; color: #f8fafc; }
+    html.dark .theme-toggle .icon-moon { display: none; }
+    html.dark .theme-toggle .icon-sun { display: block; }
 
     /* Brand on right */
     .brand-right {
@@ -274,6 +295,16 @@
       .right { flex: 1; width: 100%; padding: 36px 24px; }
       .brand-right { margin-bottom: 28px; }
     }
+
+    /* ── DARK MODE ── */
+    html.dark, html.dark body { background: #0f172a; color: #e2e8f0; }
+    html.dark .left::before { background: linear-gradient(145deg, rgba(14,116,144,0.92) 0%, rgba(22,78,99,0.96) 100%); }
+    html.dark .right { background: #1e293b; }
+    html.dark .brand-right .brand-text { color: #f1f5f9 !important; }
+    html.dark .field label, html.dark .form-links a, html.dark .form-links .signup-line { color: #94a3b8; }
+    html.dark .input-row { border-bottom-color: #334155; }
+    html.dark .input-row input { color: #f1f5f9; }
+    html.dark .input-row input::placeholder { color: #64748b; }
   </style>
 </head>
 <body>
@@ -282,7 +313,7 @@
     <!-- LEFT: Brand + CTA -->
     <div class="left">
       <div class="brand">
-        <span class="brand-text">WEB</span>
+        <span class="brand-text">WEBL</span>
         <div class="brand-icon">
           <svg viewBox="0 0 24 24" fill="#26c6da"><polygon points="5,3 19,12 5,21"/></svg>
         </div>
@@ -299,8 +330,12 @@
 
     <!-- RIGHT: Login Form -->
     <div class="right">
+      <button type="button" class="theme-toggle" onclick="toggleTheme()" title="Toggle Light/Dark Mode" aria-label="Toggle Light/Dark Mode">
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+      </button>
       <div class="brand-right">
-        <span class="brand-text" style="color:#555">WEB</span>
+        <span class="brand-text" style="color:#555">WEBL</span>
         <div class="brand-icon">
           <svg viewBox="0 0 24 24" fill="#fff"><polygon points="5,3 19,12 5,21"/></svg>
         </div>
@@ -349,5 +384,11 @@
       </form>
     </div>
   </div>
+  <script>
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem('weblog-theme', isDark ? 'dark' : 'light');
+    }
+  </script>
 </body>
 </html>
