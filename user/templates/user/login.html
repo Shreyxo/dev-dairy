@@ -15,11 +15,13 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      padding: 20px 16px;
     }
 
     .card {
       display: flex;
-      width: 860px;
+      width: 100%;
+      max-width: 860px;
       min-height: 520px;
       border-radius: 4px;
       overflow: hidden;
@@ -263,10 +265,14 @@
       font-weight: 800;
     }
 
-    @media (max-width: 700px) {
-      .card { flex-direction: column; width: 100%; min-height: unset; border-radius: 0; }
-      .left { min-height: 280px; }
-      .right { width: 100%; padding: 40px 30px; }
+    @media (max-width: 760px) {
+      body { padding: 0; align-items: stretch; }
+      .card { flex-direction: column; width: 100%; min-height: 100vh; border-radius: 0; }
+      .left { flex: none; min-height: 260px; padding: 36px 24px; }
+      .brand { margin-bottom: 24px; }
+      .tagline { margin-bottom: 24px; }
+      .right { flex: 1; width: 100%; padding: 36px 24px; }
+      .brand-right { margin-bottom: 28px; }
     }
   </style>
 </head>

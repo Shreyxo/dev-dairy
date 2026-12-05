@@ -40,6 +40,14 @@
     .brand-icon svg { width:6px; height:6px; margin-left:1px; }
 
     .nav-actions { display: flex; align-items: center; gap: 10px; }
+    .menu-toggle {
+      display: none; align-items: center; justify-content: center;
+      width: 34px; height: 34px; border-radius: 50%;
+      background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.5);
+      color: #fff; cursor: pointer; transition: all 0.2s;
+    }
+    .menu-toggle svg { width: 16px; height: 16px; }
+    .sidebar-drawer { width: 100%; display: flex; flex-direction: column; align-items: center; }
 
     .login-btn {
       background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.5);
@@ -125,15 +133,16 @@
     .write-btn:hover { background: rgba(255,255,255,0.2); }
 
     /* ── MAIN ── */
-    .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .main { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
 
     /* Topbar */
     .topbar {
       background: #fff; padding: 16px 28px;
       display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 12px;
       border-bottom: 1px solid #e8e8e8; flex-shrink: 0;
     }
-    .topbar-left { display: flex; align-items: center; gap: 20px; }
+    .topbar-left { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
     .tab {
       font-size: 10px; font-weight: 700; letter-spacing: 2px;
       text-transform: uppercase; color: #ccc; cursor: pointer;
@@ -301,12 +310,13 @@
       padding: 16px 20px; display: flex; align-items: center; gap: 16px;
       box-shadow: 0 2px 8px rgba(0,0,0,0.05); cursor: pointer;
       transition: all 0.2s; border-left: 3px solid transparent;
+      text-decoration: none;
     }
     .blog-row:hover { border-left-color: #26c6da; transform: translateX(2px); }
     .row-num { font-size: 18px; font-weight: 800; color: #eee; min-width: 30px; }
-    .row-info { flex: 1; }
-    .row-title { font-size: 13px; font-weight: 700; color: #333; margin-bottom: 4px; }
-    .row-meta { display: flex; gap: 14px; }
+    .row-info { flex: 1; min-width: 0; }
+    .row-title { font-size: 13px; font-weight: 700; color: #333; margin-bottom: 4px; word-wrap: break-word; }
+    .row-meta { display: flex; flex-wrap: wrap; gap: 8px 14px; }
     .row-meta span { font-size: 10px; color: #bbb; font-weight: 600; letter-spacing: 0.5px; display: flex; align-items: center; gap: 4px; }
     .row-meta svg { width: 11px; height: 11px; }
     .row-tag {
@@ -327,13 +337,28 @@
     .page-btn:hover, .page-btn.active { background: #26c6da; border-color: #26c6da; color: #fff; }
 
     @media (max-width: 900px) {
-      html, body { overflow: auto; }
-      .page { flex-direction: column; height: auto; }
-      .sidebar { width: 100%; min-width: unset; min-height: auto; padding-bottom: 20px; }
-      .main { min-height: 60vh; }
+      html, body { height: auto; overflow: auto; overflow-x: hidden; }
+      .page { flex-direction: column; width: 100%; height: auto; min-height: 100vh; }
+      .sidebar { width: 100%; min-width: unset; min-height: auto; padding-bottom: 18px; }
+      .sidebar-nav { padding: 16px 20px; }
+      .menu-toggle { display: inline-flex; }
+      .sidebar-drawer { display: none; padding-top: 6px; }
+      .sidebar-drawer.open { display: flex; }
+      .main { min-height: 60vh; overflow: visible; }
+      .content { overflow-y: visible; padding: 20px 18px; }
+      .topbar { padding: 14px 18px; }
       .featured-card { flex-direction: column; }
       .featured-img { width: 100%; min-width: unset; height: 160px; }
       .blog-grid { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 600px) {
+      .topbar-right { width: 100%; justify-content: space-between; }
+      .sort-select { flex: 1; min-width: 0; }
+      .blog-grid { grid-template-columns: 1fr; }
+      .blog-row { flex-wrap: wrap; padding: 14px 16px; gap: 10px 12px; }
+      .row-num { font-size: 15px; min-width: 24px; }
+      .row-tag { margin-left: auto; }
+      .pagination { flex-wrap: wrap; }
     }
   </style>
 </head>
@@ -351,18 +376,22 @@
         <div class="brand-icon"><svg viewBox="0 0 24 24" fill="#26c6da"><polygon points="5,3 19,12 5,21"/></svg></div>
         <span class="brand-text">G</span>
       </div>
-      {% if logged_in_user %}
       <div class="nav-actions">
+        {% if logged_in_user %}
         <a href="{% url 'user:profile' %}" class="profile-icon" title="Profile">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
         </a>
         <a href="{% url 'user:logout' %}" class="login-btn">Logout</a>
+        {% else %}
+        <a href="{% url 'user:login' %}" class="login-btn">Login</a>
+        {% endif %}
+        <button type="button" class="menu-toggle" onclick="toggleSidebarMenu()" aria-label="Toggle Menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
       </div>
-      {% else %}
-      <a href="{% url 'user:login' %}" class="login-btn">Login</a>
-      {% endif %}
     </div>
 
+    <div class="sidebar-drawer" id="sidebar-drawer">
     <form method="GET" action="{% url 'user:search' %}" class="sidebar-search">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
       <input type="text" name="q" placeholder="Search users..." value="{{ search_query|default:'' }}"/>
@@ -424,6 +453,7 @@
       Write a Post
     </a>
     {% endif %}
+    </div>
   </div>
 
   <!-- ── MAIN ── -->
@@ -506,6 +536,10 @@
 </div>
 
 <script>
+  function toggleSidebarMenu() {
+    const drawer = document.getElementById('sidebar-drawer');
+    if (drawer) drawer.classList.toggle('open');
+  }
   document.querySelectorAll('.page-btn').forEach(btn => {
     btn.addEventListener('click', function() {
       document.querySelectorAll('.page-btn').forEach(b => b.classList.remove('active'));

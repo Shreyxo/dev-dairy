@@ -86,3 +86,38 @@ class BlogContentAndEmojiTests(TestCase):
         })
         self.assertEqual(emoji_resp.status_code, 302)
         self.assertEqual(Blog.objects.filter(title='Emoji Only Body').count(), 1)
+
+    def test_responsive_templates_render_cleanly(self):
+        blog = Blog.objects.create(
+            title='Responsive Check',
+            content='<p>Content</p>',
+            category='technology',
+            status='published',
+            created_by=self.user,
+        )
+        for url in [
+            reverse('blog:blog_list'),
+            reverse('blog:blog_create'),
+            reverse('blog:blog_detail', args=[blog.id]),
+            reverse('blog:blog_update', args=[blog.id]),
+            reverse('user:profile'),
+            reverse('user:edit_profile'),
+            reverse('user:view_user', args=[self.user.id]),
+            reverse('user:search'),
+        ]:
+            resp = self.client.get(url)
+            self.assertEqual(resp.status_code, 200, f'Failed on {url}')
+            html = resp.content.decode('utf-8')
+            self.assertIn('name="viewport"', html)
+            self.assertIn('toggleSidebarMenu', html)
+            self.assertIn('sidebar-drawer', html)
+
+        self.client.logout()
+        session = self.client.session
+        session.flush()
+        for url in [reverse('user:login'), reverse('user:register')]:
+            resp = self.client.get(url)
+            self.assertEqual(resp.status_code, 200, f'Failed on {url}')
+            html = resp.content.decode('utf-8')
+            self.assertIn('name="viewport"', html)
+            self.assertIn('max-width:', html)

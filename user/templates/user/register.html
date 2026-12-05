@@ -20,7 +20,8 @@
 
     .card {
       display: flex;
-      width: 900px;
+      width: 100%;
+      max-width: 900px;
       min-height: 580px;
       border-radius: 4px;
       overflow: hidden;
@@ -309,10 +310,14 @@
     .form-footer a { color: #26c6da; text-decoration: none; font-weight: 800; }
     .form-footer a:hover { text-decoration: underline; }
 
-    @media (max-width: 720px) {
-      .card { flex-direction: column; width: 100%; min-height: unset; border-radius: 0; }
-      .left { min-height: 260px; }
-      .right { width: 100%; padding: 36px 28px; }
+    @media (max-width: 820px) {
+      body { padding: 0; align-items: stretch; }
+      .card { flex-direction: column; width: 100%; min-height: 100vh; border-radius: 0; }
+      .left { flex: none; min-height: 240px; padding: 36px 24px; }
+      .brand { margin-bottom: 20px; }
+      .left-desc { margin-bottom: 24px; }
+      .left-features { display: none; }
+      .right { flex: 1; width: 100%; padding: 32px 24px; }
       .field-row-2 { flex-direction: column; gap: 0; }
     }
   </style>
