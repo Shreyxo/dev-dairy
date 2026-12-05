@@ -192,3 +192,18 @@ class FollowAndBlueTickTests(TestCase):
         self.assertFalse(revoke_resp.json()['is_verified'])
         self.author.refresh_from_db()
         self.assertFalse(self.author.has_blue_tick)
+
+    def test_ensure_user_schema_is_idempotent_and_promotes_weblog_admin(self):
+        from user.schema import ensure_user_schema
+
+        admin_user = User.objects.create(
+            name='Weblog-admin',
+            email='weblog-admin@gmail.com',
+            password='pw',
+            is_admin=False,
+            is_verified=False,
+        )
+        ensure_user_schema(force=True)
+        admin_user.refresh_from_db()
+        self.assertTrue(admin_user.is_admin)
+        self.assertTrue(admin_user.is_verified)

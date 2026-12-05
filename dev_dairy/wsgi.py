@@ -11,4 +11,10 @@ try:
 except Exception:
     pass
 
+try:
+    from user.schema import ensure_user_schema
+    ensure_user_schema()
+except Exception:
+    pass
+
 app = application
