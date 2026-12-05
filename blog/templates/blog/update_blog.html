@@ -722,8 +722,12 @@
   // Formatting
   function fmt(cmd) {
     if (cmd === 'createLink') {
-      const url = prompt('Enter URL:');
-      if (url) document.execCommand(cmd, false, url);
+      const url = prompt('Enter URL (https://...):');
+      if (url && /^https?:\/\//i.test(url.trim())) {
+        document.execCommand(cmd, false, url.trim());
+      } else if (url) {
+        alert('Please enter a valid http:// or https:// URL.');
+      }
     } else {
       document.execCommand(cmd, false, null);
     }
@@ -821,7 +825,12 @@
     tags.forEach((tag, i) => {
       const chip = document.createElement('div');
       chip.className = 'tag-chip';
-      chip.innerHTML = `${tag}<button type="button" onclick="removeTag(${i})">×</button>`;
+      chip.appendChild(document.createTextNode(tag));
+      const removeBtn = document.createElement('button');
+      removeBtn.type = 'button';
+      removeBtn.textContent = '×';
+      removeBtn.onclick = () => removeTag(i);
+      chip.appendChild(removeBtn);
       wrap.insertBefore(chip, document.getElementById('tag-input'));
     });
     document.getElementById('tags-hidden').value = tags.join(',');

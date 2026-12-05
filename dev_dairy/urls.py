@@ -24,6 +24,9 @@ from django.views.static import serve as static_serve
 from dev_dairy.storage import _get_media_model, _run_with_table
 
 
+SAFE_INLINE_IMAGE_TYPES = frozenset({'image/jpeg', 'image/png', 'image/gif', 'image/webp'})
+
+
 def serve_media(request, path):
     """Serve media files from database storage with disk fallback."""
     clean = path.lstrip('/').replace('\\', '/')
@@ -33,11 +36,19 @@ def serve_media(request, path):
     MediaFile = _get_media_model()
     media = _run_with_table(lambda: MediaFile.objects.filter(name=clean).first())
     if media is not None:
-        resp = HttpResponse(bytes(media.data), content_type=media.content_type)
+        content_type = (media.content_type or '').split(';')[0].strip().lower()
+        if content_type in SAFE_INLINE_IMAGE_TYPES:
+            resp = HttpResponse(bytes(media.data), content_type=content_type)
+        else:
+            resp = HttpResponse(bytes(media.data), content_type='application/octet-stream')
+            resp['Content-Disposition'] = 'attachment'
+        resp['X-Content-Type-Options'] = 'nosniff'
         resp['Cache-Control'] = 'public, max-age=86400'
         return resp
 
-    return static_serve(request, clean, document_root=settings.MEDIA_ROOT)
+    resp = static_serve(request, clean, document_root=settings.MEDIA_ROOT)
+    resp['X-Content-Type-Options'] = 'nosniff'
+    return resp
 
 
 urlpatterns = [

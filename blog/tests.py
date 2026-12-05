@@ -187,3 +187,60 @@ class BlogContentAndEmojiTests(TestCase):
         self.assertEqual(del_resp.status_code, 302)
         self.assertEqual(del_resp.url, reverse('blog:blog_list'))
         self.assertFalse(Blog.objects.filter(id=my_blog.id).exists())
+
+    def test_sanitizes_xss_payloads_in_blog_content(self):
+        dirty = (
+            '<p>Safe <b>text</b> 😀</p>'
+            '<script>alert("xss")</script>'
+            '<img src="x" onerror="alert(1)">'
+            '<svg onload="alert(2)"><circle/></svg>'
+            '<a href="javascript:alert(3)" target="_blank">BadLink</a>'
+            '<a href="https://example.com" target="_blank">GoodLink</a>'
+        )
+        resp = self.client.post(reverse('blog:blog_create'), {
+            'title': 'XSS Prevention',
+            'content': dirty,
+            'status': 'published',
+        })
+        self.assertEqual(resp.status_code, 302)
+        blog = Blog.objects.get(title='XSS Prevention')
+        self.assertNotIn('<script', blog.content.lower())
+        self.assertNotIn('alert(', blog.content)
+        self.assertNotIn('onerror', blog.content.lower())
+        self.assertNotIn('<svg', blog.content.lower())
+        self.assertNotIn('javascript:', blog.content.lower())
+        self.assertIn('<p>Safe <b>text</b> 😀</p>', blog.content)
+        self.assertIn('href="https://example.com"', blog.content)
+        self.assertIn('rel="noopener noreferrer"', blog.content)
+
+    def test_draft_access_control_like_method_and_cover_image_validation(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        other = User.objects.create(
+            first_name='Other', last_name='User', name='otherauthor', email='oa@example.com', password='pw'
+        )
+        draft = Blog.objects.create(
+            title='Private Draft', content='<p>Secret</p>', status='draft', created_by=other
+        )
+        # Non-owner cannot view or interact with another user's draft
+        self.assertEqual(self.client.get(reverse('blog:blog_detail', args=[draft.id])).status_code, 404)
+        self.assertEqual(self.client.post(reverse('blog:toggle_like', args=[draft.id])).status_code, 404)
+        self.assertEqual(self.client.post(reverse('blog:add_comment', args=[draft.id]), {'content': 'hi'}).status_code, 404)
+
+        # GET cannot toggle like
+        pub = Blog.objects.create(
+            title='Public Post', content='<p>Open</p>', status='published', created_by=other
+        )
+        self.assertEqual(self.client.get(reverse('blog:toggle_like', args=[pub.id])).status_code, 405)
+        self.assertEqual(self.client.get(reverse('blog:add_comment', args=[pub.id])).status_code, 405)
+
+        # Malicious SVG cover upload is rejected
+        svg_file = SimpleUploadedFile('evil.svg', b'<svg onload="alert(1)"></svg>', content_type='image/svg+xml')
+        bad_resp = self.client.post(reverse('blog:blog_create'), {
+            'title': 'SVG Upload Attempt',
+            'content': '<p>Body</p>',
+            'status': 'published',
+            'cover_image': svg_file,
+        })
+        self.assertEqual(bad_resp.status_code, 200)
+        self.assertEqual(Blog.objects.filter(title='SVG Upload Attempt').count(), 0)

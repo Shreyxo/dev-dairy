@@ -1,10 +1,12 @@
 import html
 import re
 from django.shortcuts import render, redirect, get_object_or_404
-from django.http import JsonResponse
+from django.http import Http404, JsonResponse
 from django.db.models import Count
 from django.utils.html import strip_tags
+from dev_dairy.media_utils import process_uploaded_image
 from .models import Blog, Like, Comment
+from .sanitizer import sanitize_blog_html
 from user.models import User, Follow
 
 
@@ -28,11 +30,14 @@ def blog_create(request):
 
     if request.method == 'POST':
         title = request.POST.get('title', '').strip()
-        content = request.POST.get('content', '').strip()
+        raw_content = request.POST.get('content', '').strip()
+        content = sanitize_blog_html(raw_content)
         cover_image = request.FILES.get('cover_image')
-        category = request.POST.get('category', '') or 'general'
+        category = (request.POST.get('category', '') or 'general').strip()[:100]
         status = request.POST.get('status', 'published')
-        tags = request.POST.get('tags', '')
+        if status not in ('draft', 'published'):
+            status = 'published'
+        tags = request.POST.get('tags', '')[:200]
 
         if not title or not has_visible_content(content):
             return render(request, 'blog/create_blog.html', {
@@ -42,21 +47,36 @@ def blog_create(request):
                 'error': 'Title and content are required.'
             })
 
+        processed_cover = None
+        if cover_image:
+            processed_cover, img_error = process_uploaded_image(
+                cover_image, prefix=f'blog_{user_obj.id}', max_size=(1600, 1200)
+            )
+            if img_error:
+                return render(request, 'blog/create_blog.html', {
+                    'user': user_obj,
+                    'title': title,
+                    'content': content,
+                    'error': img_error
+                })
+
         try:
             Blog.objects.create(
                 title=title,
                 content=content,
-                img=cover_image,
+                img=processed_cover,
                 category=category,
                 status=status,
                 tags=tags,
                 created_by=user_obj,
             )
             return redirect('user:profile')
-        except Exception as e:
+        except Exception:
             return render(request, 'blog/create_blog.html', {
                 'user': user_obj,
-                'error': f'Failed to publish blog: {str(e)}'
+                'title': title,
+                'content': content,
+                'error': 'Failed to publish blog. Please try again.'
             })
 
     return render(request, 'blog/create_blog.html', {'user': user_obj})
@@ -163,8 +183,11 @@ def blog_update(request, blog_id):
     
     if request.method == 'POST':
         title = request.POST.get('title', '').strip()
-        content = request.POST.get('content', '').strip()
+        content = sanitize_blog_html(request.POST.get('content', '').strip())
         cover_image = request.FILES.get('cover_image')
+        status = request.POST.get('status', 'published')
+        if status not in ('draft', 'published'):
+            status = 'published'
 
         if not title or not has_visible_content(content):
             return render(request, 'blog/update_blog.html', {
@@ -173,30 +196,53 @@ def blog_update(request, blog_id):
                 'error': 'Title and content are required.'
             })
 
+        processed_cover = None
+        if cover_image:
+            processed_cover, img_error = process_uploaded_image(
+                cover_image, prefix=f'blog_{user_obj.id}', max_size=(1600, 1200)
+            )
+            if img_error:
+                return render(request, 'blog/update_blog.html', {
+                    'blog': blog,
+                    'user': user_obj,
+                    'error': img_error
+                })
+
         try:
             blog.title = title
             blog.content = content
-            if cover_image:
-                blog.img = cover_image
-            blog.category = request.POST.get('category', '') or 'general'
-            blog.status = request.POST.get('status', 'published')
-            blog.tags = request.POST.get('tags', '')
+            if processed_cover:
+                if blog.img:
+                    try:
+                        blog.img.delete(save=False)
+                    except Exception:
+                        pass
+                blog.img = processed_cover
+            blog.category = (request.POST.get('category', '') or 'general').strip()[:100]
+            blog.status = status
+            blog.tags = request.POST.get('tags', '')[:200]
             blog.save()
             return redirect('user:profile')
-        except Exception as e:
+        except Exception:
             return render(request, 'blog/update_blog.html', {
                 'blog': blog,
                 'user': user_obj,
-                'error': f'Failed to update blog: {str(e)}'
+                'error': 'Failed to update blog. Please try again.'
             })
 
+    blog.content = sanitize_blog_html(blog.content)
     return render(request, 'blog/update_blog.html', {'blog': blog, 'user': user_obj})
 
 
 def blog_detail(request, blog_id):
     blog = get_object_or_404(Blog, id=blog_id)
+    user_obj = get_current_user(request)
+    if blog.status != 'published' and (not user_obj or blog.created_by_id != user_obj.id):
+        raise Http404('Post not found')
+
     blog.views = (blog.views or 0) + 1
-    blog.save()
+    blog.save(update_fields=['views'])
+    blog.content = sanitize_blog_html(blog.content)
     
     if blog.created_by:
         blog.display_author = blog.created_by.name or 'Anonymous'
@@ -209,8 +255,6 @@ def blog_detail(request, blog_id):
         blog.display_author = 'Anonymous'
         blog.author_verified = False
         blog.author_profile_pic = None
-
-    user_obj = get_current_user(request)
 
     user_liked = False
     is_following_author = False
@@ -234,8 +278,12 @@ def toggle_like(request, blog_id):
     user_obj = get_current_user(request)
     if not user_obj:
         return JsonResponse({'error': 'Login required'}, status=401)
+    if request.method != 'POST':
+        return JsonResponse({'error': 'Invalid request'}, status=405)
     
     blog = get_object_or_404(Blog, id=blog_id)
+    if blog.status != 'published' and blog.created_by_id != user_obj.id:
+        return JsonResponse({'error': 'Post not found'}, status=404)
     like, created = Like.objects.get_or_create(blog=blog, user=user_obj)
     
     if not created:
@@ -254,16 +302,19 @@ def add_comment(request, blog_id):
     user_obj = get_current_user(request)
     if not user_obj:
         return JsonResponse({'error': 'Login required'}, status=401)
+    if request.method != 'POST':
+        return JsonResponse({'error': 'Invalid request'}, status=405)
     
-    if request.method == 'POST':
-        content = request.POST.get('content', '').strip()
-        if not content:
-            return JsonResponse({'error': 'Comment cannot be empty'}, status=400)
-        
-        blog = get_object_or_404(Blog, id=blog_id)
-        comment = Comment.objects.create(blog=blog, user=user_obj, content=content)
-        
-        return JsonResponse({
+    content = request.POST.get('content', '').strip()
+    if not content:
+        return JsonResponse({'error': 'Comment cannot be empty'}, status=400)
+    
+    blog = get_object_or_404(Blog, id=blog_id)
+    if blog.status != 'published' and blog.created_by_id != user_obj.id:
+        return JsonResponse({'error': 'Post not found'}, status=404)
+    comment = Comment.objects.create(blog=blog, user=user_obj, content=content)
+    
+    return JsonResponse({
             'success': True,
             'comment': {
                 'id': comment.id,

@@ -253,3 +253,72 @@ class DeleteAccountTests(TestCase):
         self.assertEqual(MediaFile.objects.count(), 0)
         self.assertNotIn('user_id', self.client.session)
         self.assertTrue(User.objects.filter(id=self.other.id).exists())
+
+
+@override_settings(DEBUG=False, SESSION_COOKIE_SECURE=False, CSRF_COOKIE_SECURE=False)
+class UserSecurityTests(TestCase):
+    def test_register_validation_case_insensitive_duplicate_and_session_rotation(self):
+        from django.contrib.auth.hashers import make_password
+
+        # Reject weak password
+        weak_resp = self.client.post(reverse('user:register'), {
+            'first_name': 'A', 'last_name': 'B', 'name': 'alice',
+            'email': 'Alice@Example.com', 'password': '123', 'confirm_password': '123',
+        })
+        self.assertEqual(weak_resp.status_code, 200)
+        self.assertFalse(User.objects.filter(name='alice').exists())
+
+        # Strong registration succeeds and normalizes email to lowercase
+        ok_resp = self.client.post(reverse('user:register'), {
+            'first_name': 'Alice', 'last_name': 'Smith', 'name': 'alice',
+            'email': 'Alice@Example.com', 'password': 'Str0ng!Password#9', 'confirm_password': 'Str0ng!Password#9',
+        })
+        self.assertEqual(ok_resp.status_code, 302)
+        user = User.objects.get(email='alice@example.com')
+
+        # Log out and verify duplicate email check is case-insensitive
+        self.client.get(reverse('user:logout'))
+        dup_resp = self.client.post(reverse('user:register'), {
+            'first_name': 'Alice2', 'last_name': 'Smith2', 'name': 'alice2',
+            'email': 'ALICE@example.com', 'password': 'Str0ng!Password#9', 'confirm_password': 'Str0ng!Password#9',
+        })
+        self.assertEqual(dup_resp.status_code, 200)
+        self.assertIn('Email already exists', dup_resp.content.decode('utf-8'))
+
+        # Session key rotates on login (session fixation protection)
+        user.password = make_password('Str0ng!Password#9')
+        user.save(update_fields=['password'])
+        self.client.get(reverse('user:login'))
+        pre_key = self.client.session.session_key
+        login_resp = self.client.post(reverse('user:login'), {
+            'name': 'alice', 'password': 'Str0ng!Password#9',
+        })
+        self.assertEqual(login_resp.status_code, 302)
+        self.assertNotEqual(self.client.session.session_key, pre_key)
+
+    def test_rejects_javascript_social_links_and_serves_unsafe_media_safely(self):
+        user = User.objects.create(
+            first_name='Sec', last_name='User', name='secuser', email='sec@example.com', password='pw'
+        )
+        session = self.client.session
+        session['user_id'] = user.id
+        session.save()
+
+        bad_url_resp = self.client.post(reverse('user:edit_profile'), {
+            'name': 'secuser',
+            'github': 'javascript:alert(1)',
+        })
+        self.assertEqual(bad_url_resp.status_code, 200)
+        user.refresh_from_db()
+        self.assertEqual(user.github, '')
+
+        MediaFile.objects.create(
+            name='blog_images/legacy.svg',
+            content_type='image/svg+xml',
+            data=b'<svg onload="alert(1)"></svg>',
+        )
+        media_resp = self.client.get('/media/blog_images/legacy.svg')
+        self.assertEqual(media_resp.status_code, 200)
+        self.assertEqual(media_resp['Content-Type'], 'application/octet-stream')
+        self.assertEqual(media_resp['Content-Disposition'], 'attachment')
+        self.assertEqual(media_resp['X-Content-Type-Options'], 'nosniff')

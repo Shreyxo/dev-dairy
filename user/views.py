@@ -3,12 +3,12 @@ from django.http import JsonResponse
 from django.db.models import Q
 from django.contrib import messages
 from django.contrib.auth.hashers import make_password, check_password
-from django.core.files.base import ContentFile
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
+from dev_dairy.media_utils import process_uploaded_image, sanitize_external_url
 from user.models import User, Follow
 from blog.models import Blog, Like
-from PIL import Image, ImageOps
-import io
-import uuid
 
 
 def register_view(request):
@@ -16,39 +16,50 @@ def register_view(request):
         return redirect('blog:blog_list')
 
     if request.method == 'POST':
-        first_name = request.POST.get('first_name', '')
-        last_name = request.POST.get('last_name', '')
-        name = request.POST.get('name', '')
-        email = request.POST.get('email', '')
+        first_name = request.POST.get('first_name', '').strip()
+        last_name = request.POST.get('last_name', '').strip()
+        name = request.POST.get('name', '').strip()
+        email = request.POST.get('email', '').strip().lower()
         password = request.POST.get('password', '')
         confirm_password = request.POST.get('confirm_password', '')
 
         if not all([first_name, last_name, name, email, password]):
             return render(request, 'user/register.html', {'error': 'All fields are required'})
 
-        if User.objects.filter(email=email).exists():
+        try:
+            validate_email(email)
+        except ValidationError:
+            return render(request, 'user/register.html', {'error': 'Enter a valid email address'})
+
+        if User.objects.filter(email__iexact=email).exists():
             return render(request, 'user/register.html', {'error': 'Email already exists'})
 
-        if User.objects.filter(name=name).exists():
+        if User.objects.filter(name__iexact=name).exists():
             return render(request, 'user/register.html', {'error': 'Username already exists'})
 
-        if password == confirm_password:
-            is_weblog_admin = email.strip().lower() == 'weblog-admin@gmail.com'
-            user = User(
-                first_name=first_name,
-                last_name=last_name,
-                name=name,
-                email=email,
-                password=make_password(password),
-                is_admin=is_weblog_admin,
-                is_verified=is_weblog_admin,
-            )
-            user.save()
-            request.session['user_id'] = user.id
-            request.session['user_name'] = user.name
-            return redirect('blog:blog_list')
-        else:
+        if password != confirm_password:
             return render(request, 'user/register.html', {'error': 'Passwords do not match'})
+
+        try:
+            validate_password(password)
+        except ValidationError as exc:
+            return render(request, 'user/register.html', {'error': exc.messages[0]})
+
+        is_weblog_admin = email == 'weblog-admin@gmail.com'
+        user = User(
+            first_name=first_name,
+            last_name=last_name,
+            name=name,
+            email=email,
+            password=make_password(password),
+            is_admin=is_weblog_admin,
+            is_verified=is_weblog_admin,
+        )
+        user.save()
+        request.session.cycle_key()
+        request.session['user_id'] = user.id
+        request.session['user_name'] = user.name
+        return redirect('blog:blog_list')
     return render(request, 'user/register.html')
 
 
@@ -57,7 +68,7 @@ def login_view(request):
         return redirect('blog:blog_list')
 
     if request.method == "POST":
-        name = request.POST.get('name', '')
+        name = request.POST.get('name', '').strip()
         password = request.POST.get('password', '')
 
         user = User.objects.filter(name=name).first() or User.objects.filter(email__iexact=name).first()
@@ -67,6 +78,7 @@ def login_view(request):
                 user.is_admin = True
                 user.is_verified = True
                 user.save(update_fields=['is_admin', 'is_verified'])
+            request.session.cycle_key()
             request.session['user_id'] = user.id
             request.session['user_name'] = user.name
             request.session['user_email'] = user.email
@@ -236,51 +248,37 @@ def edit_profile(request):
                 'error': 'Display name is required'
             })
 
+        if User.objects.filter(name__iexact=name).exclude(id=user_obj.id).exists():
+            return render(request, 'user/edit_profile.html', {
+                'user': user_obj,
+                'error': 'Username already exists'
+            })
+
+        social_fields = ('github', 'instagram', 'facebook', 'twitter', 'linkedin', 'website')
+        cleaned_links = {}
+        for field in social_fields:
+            safe_url = sanitize_external_url(request.POST.get(field, ''))
+            if safe_url is None:
+                return render(request, 'user/edit_profile.html', {
+                    'user': user_obj,
+                    'error': f'Please enter a valid http:// or https:// URL for {field.title()}'
+                })
+            cleaned_links[field] = safe_url
+
         user_obj.name = name
         user_obj.bio = request.POST.get('bio', '')
-        user_obj.github = request.POST.get('github', '')
-        user_obj.instagram = request.POST.get('instagram', '')
-        user_obj.facebook = request.POST.get('facebook', '')
-        user_obj.twitter = request.POST.get('twitter', '')
-        user_obj.linkedin = request.POST.get('linkedin', '')
-        user_obj.website = request.POST.get('website', '')
+        for field, safe_url in cleaned_links.items():
+            setattr(user_obj, field, safe_url)
 
         profile_pic = request.FILES.get('profile_pic')
         if profile_pic:
-            if profile_pic.size > 5 * 1024 * 1024:
+            processed, img_error = process_uploaded_image(
+                profile_pic, prefix=f'user_{user_obj.id}', max_size=(512, 512)
+            )
+            if img_error:
                 return render(request, 'user/edit_profile.html', {
                     'user': user_obj,
-                    'error': 'Profile picture must be under 5MB'
-                })
-            try:
-                raw_bytes = profile_pic.read()
-                verify_img = Image.open(io.BytesIO(raw_bytes))
-                verify_img.verify()
-
-                img = Image.open(io.BytesIO(raw_bytes))
-                img = ImageOps.exif_transpose(img)
-                img.thumbnail((512, 512), Image.Resampling.LANCZOS)
-
-                out = io.BytesIO()
-                if img.mode in ('RGBA', 'LA', 'P'):
-                    if img.mode == 'P':
-                        img = img.convert('RGBA')
-                    img.save(out, format='PNG', optimize=True)
-                    ext = 'png'
-                    out_content_type = 'image/png'
-                else:
-                    if img.mode != 'RGB':
-                        img = img.convert('RGB')
-                    img.save(out, format='JPEG', quality=85, optimize=True)
-                    ext = 'jpg'
-                    out_content_type = 'image/jpeg'
-
-                processed = ContentFile(out.getvalue(), name=f'user_{user_obj.id}_{uuid.uuid4().hex[:8]}.{ext}')
-                processed.content_type = out_content_type
-            except Exception:
-                return render(request, 'user/edit_profile.html', {
-                    'user': user_obj,
-                    'error': 'File must be a valid image (JPEG, PNG, GIF, or WebP)'
+                    'error': img_error
                 })
 
             if user_obj.profile_pic:
