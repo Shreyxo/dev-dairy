@@ -207,3 +207,49 @@ class FollowAndBlueTickTests(TestCase):
         admin_user.refresh_from_db()
         self.assertTrue(admin_user.is_admin)
         self.assertTrue(admin_user.is_verified)
+
+
+@override_settings(DEBUG=False, SESSION_COOKIE_SECURE=False, CSRF_COOKIE_SECURE=False)
+class DeleteAccountTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create(
+            first_name='Del', last_name='User', name='deluser', email='del@example.com', password='pw'
+        )
+        self.other = User.objects.create(
+            first_name='Stay', last_name='User', name='stayuser', email='stay@example.com', password='pw'
+        )
+        session = self.client.session
+        session['user_id'] = self.user.id
+        session.save()
+
+    def test_user_can_delete_account_and_cascades_posts_and_media(self):
+        avatar = SimpleUploadedFile('avatar.jpg', make_test_image('JPEG'), content_type='image/jpeg')
+        self.client.post(reverse('user:edit_profile'), {'name': 'deluser', 'profile_pic': avatar})
+        self.user.refresh_from_db()
+
+        blog_img = SimpleUploadedFile('cover.png', make_test_image('PNG'), content_type='image/png')
+        blog = Blog.objects.create(
+            title='Doomed Post', content='<p>Bye</p>', status='published', img=blog_img, created_by=self.user
+        )
+        Follow.objects.create(follower=self.user, following=self.other)
+        self.assertEqual(MediaFile.objects.count(), 2)
+
+        # Profile and Edit Profile show Delete Account controls
+        self.assertIn(reverse('user:delete_account'), self.client.get(reverse('user:profile')).content.decode('utf-8'))
+        self.assertIn(reverse('user:delete_account'), self.client.get(reverse('user:edit_profile')).content.decode('utf-8'))
+
+        # GET does not delete account
+        get_resp = self.client.get(reverse('user:delete_account'))
+        self.assertEqual(get_resp.status_code, 302)
+        self.assertTrue(User.objects.filter(id=self.user.id).exists())
+
+        # POST deletes user, blogs, follows, media, and clears session
+        post_resp = self.client.post(reverse('user:delete_account'), follow=True)
+        self.assertEqual(post_resp.status_code, 200)
+        self.assertIn('permanently deleted', post_resp.content.decode('utf-8'))
+        self.assertFalse(User.objects.filter(id=self.user.id).exists())
+        self.assertFalse(Blog.objects.filter(id=blog.id).exists())
+        self.assertEqual(Follow.objects.count(), 0)
+        self.assertEqual(MediaFile.objects.count(), 0)
+        self.assertNotIn('user_id', self.client.session)
+        self.assertTrue(User.objects.filter(id=self.other.id).exists())

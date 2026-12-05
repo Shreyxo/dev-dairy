@@ -135,8 +135,20 @@ def blog_delete(request, blog_id):
     blog = get_object_or_404(Blog, id=blog_id)
     if blog.created_by_id != user_obj.id:
         return redirect('blog:blog_list')
-    
+
+    if request.method != 'POST':
+        return redirect('blog:blog_detail', blog_id=blog.id)
+
+    if blog.img:
+        try:
+            blog.img.delete(save=False)
+        except Exception:
+            pass
+
     blog.delete()
+    next_url = request.POST.get('next', '')
+    if next_url and next_url.startswith('/') and not next_url.startswith('//'):
+        return redirect(next_url)
     return redirect('user:profile')
 
 

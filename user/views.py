@@ -308,3 +308,35 @@ def edit_profile(request):
             })
 
     return render(request, 'user/edit_profile.html', {'user': user_obj})
+
+
+def delete_account(request):
+    user_id = request.session.get('user_id')
+    if not user_id:
+        return redirect('user:login')
+
+    user_obj = User.objects.filter(id=user_id).first()
+    if not user_obj:
+        request.session.flush()
+        return redirect('user:login')
+
+    if request.method != 'POST':
+        return redirect('user:edit_profile')
+
+    if user_obj.profile_pic:
+        try:
+            user_obj.profile_pic.delete(save=False)
+        except Exception:
+            pass
+
+    for blog in user_obj.blogs.all():
+        if blog.img:
+            try:
+                blog.img.delete(save=False)
+            except Exception:
+                pass
+
+    user_obj.delete()
+    request.session.flush()
+    messages.success(request, "Your account has been permanently deleted.")
+    return redirect('user:login')

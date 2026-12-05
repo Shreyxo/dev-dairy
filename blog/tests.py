@@ -151,3 +151,35 @@ class BlogContentAndEmojiTests(TestCase):
         self.assertIn('X Style Post Title', html_body)
         self.assertIn('First paragraph with bold text 🚀 Second line', html_body)
         self.assertIn(reverse('blog:blog_detail', args=[blog.id]), html_body)
+
+    def test_owner_can_delete_post_and_others_cannot(self):
+        other = User.objects.create(
+            first_name='Other', last_name='User', name='otheruser', email='other@example.com', password='pw'
+        )
+        other_blog = Blog.objects.create(
+            title='Other Post', content='<p>Keep me</p>', status='published', created_by=other
+        )
+        my_blog = Blog.objects.create(
+            title='My Deletable Post', content='<p>Delete me</p>', status='published', created_by=self.user
+        )
+
+        # GET does not delete
+        get_resp = self.client.get(reverse('blog:blog_delete', args=[my_blog.id]))
+        self.assertEqual(get_resp.status_code, 302)
+        self.assertTrue(Blog.objects.filter(id=my_blog.id).exists())
+
+        # Non-owner POST cannot delete
+        forbidden_resp = self.client.post(reverse('blog:blog_delete', args=[other_blog.id]))
+        self.assertEqual(forbidden_resp.status_code, 302)
+        self.assertTrue(Blog.objects.filter(id=other_blog.id).exists())
+
+        # Owner sees delete UI on detail and feed, and POST deletes post
+        detail_html = self.client.get(reverse('blog:blog_detail', args=[my_blog.id])).content.decode('utf-8')
+        self.assertIn(reverse('blog:blog_delete', args=[my_blog.id]), detail_html)
+
+        del_resp = self.client.post(reverse('blog:blog_delete', args=[my_blog.id]), {
+            'next': reverse('blog:blog_list'),
+        })
+        self.assertEqual(del_resp.status_code, 302)
+        self.assertEqual(del_resp.url, reverse('blog:blog_list'))
+        self.assertFalse(Blog.objects.filter(id=my_blog.id).exists())

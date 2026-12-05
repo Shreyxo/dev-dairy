@@ -15,4 +15,5 @@ urlpatterns = [
     path('user/<int:user_id>/verify/',views.toggle_verify,name='toggle_verify'),
     path('admin-panel/',views.admin_panel,name='admin_panel'),
     path('profile/edit/',views.edit_profile,name='edit_profile'),
+    path('account/delete/',views.delete_account,name='delete_account'),
 ]
