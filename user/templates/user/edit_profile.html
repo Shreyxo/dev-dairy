@@ -211,7 +211,7 @@
               <input type="file" name="profile_pic" id="profile-pic-input" accept="image/*" onchange="previewProfilePic(event)">
               {% if user.profile_pic %}
               <label class="remove-pic-label">
-                <input type="checkbox" name="remove_pic" value="1" onchange="document.getElementById('pic-preview').innerHTML='<div class=\'pic-placeholder\' id=\'pic-placeholder\'>{{ user.name|slice:':1'|upper }}</div>'">
+                <input type="checkbox" name="remove_pic" id="remove-pic-checkbox" value="1" onchange="toggleRemovePic(this)">
                 Remove current photo
               </label>
               {% endif %}
@@ -296,9 +296,21 @@
       const drawer = document.getElementById('sidebar-drawer');
       if (drawer) drawer.classList.toggle('open');
     }
+    const originalPicHtml = document.getElementById('pic-preview').innerHTML;
+    function toggleRemovePic(checkbox) {
+      const preview = document.getElementById('pic-preview');
+      if (checkbox.checked) {
+        document.getElementById('profile-pic-input').value = '';
+        preview.innerHTML = '<div class="pic-placeholder" id="pic-placeholder">{{ user.name|slice:":1"|upper|escapejs }}</div>';
+      } else {
+        preview.innerHTML = originalPicHtml;
+      }
+    }
     function previewProfilePic(event) {
       const file = event.target.files[0];
       if (file) {
+        const removeCb = document.getElementById('remove-pic-checkbox');
+        if (removeCb) removeCb.checked = false;
         const reader = new FileReader();
         reader.onload = function(e) {
           const preview = document.getElementById('pic-preview');

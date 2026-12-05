@@ -18,13 +18,31 @@ Including another URLconf
 from django.urls import path, include
 from django.contrib import admin
 from django.conf import settings
-from django.conf.urls.static import static
+from django.http import Http404, HttpResponse
+from django.views.static import serve as static_serve
+
+from dev_dairy.storage import _get_media_model, _run_with_table
+
+
+def serve_media(request, path):
+    """Serve media files from database storage with disk fallback."""
+    clean = path.lstrip('/').replace('\\', '/')
+    if not clean or '..' in clean.split('/'):
+        raise Http404('Media file not found')
+
+    MediaFile = _get_media_model()
+    media = _run_with_table(lambda: MediaFile.objects.filter(name=clean).first())
+    if media is not None:
+        resp = HttpResponse(bytes(media.data), content_type=media.content_type)
+        resp['Cache-Control'] = 'public, max-age=86400'
+        return resp
+
+    return static_serve(request, clean, document_root=settings.MEDIA_ROOT)
+
 
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('', include('user.urls')),
-    path('blog/', include('blog.urls'))
+    path('blog/', include('blog.urls')),
+    path('media/<path:path>', serve_media, name='serve_media'),
 ]
-
-if settings.DEBUG:
-    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

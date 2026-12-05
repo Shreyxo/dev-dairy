@@ -1,10 +1,12 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.contrib.auth.hashers import make_password, check_password
+from django.core.files.base import ContentFile
 from user.models import User
 from blog.models import Blog, Like
-from PIL import Image
+from PIL import Image, ImageOps
 import io
+import uuid
 
 
 def register_view(request):
@@ -156,36 +158,52 @@ def edit_profile(request):
 
         profile_pic = request.FILES.get('profile_pic')
         if profile_pic:
-            if not profile_pic.content_type.startswith('image/'):
-                return render(request, 'user/edit_profile.html', {
-                    'user': user_obj,
-                    'error': 'File must be an image (JPEG, PNG, GIF, etc.)'
-                })
             if profile_pic.size > 5 * 1024 * 1024:
                 return render(request, 'user/edit_profile.html', {
                     'user': user_obj,
                     'error': 'Profile picture must be under 5MB'
                 })
             try:
-                Image.open(io.BytesIO(profile_pic.read()))
-                profile_pic.seek(0)
+                raw_bytes = profile_pic.read()
+                verify_img = Image.open(io.BytesIO(raw_bytes))
+                verify_img.verify()
+
+                img = Image.open(io.BytesIO(raw_bytes))
+                img = ImageOps.exif_transpose(img)
+                img.thumbnail((512, 512), Image.Resampling.LANCZOS)
+
+                out = io.BytesIO()
+                if img.mode in ('RGBA', 'LA', 'P'):
+                    if img.mode == 'P':
+                        img = img.convert('RGBA')
+                    img.save(out, format='PNG', optimize=True)
+                    ext = 'png'
+                    out_content_type = 'image/png'
+                else:
+                    if img.mode != 'RGB':
+                        img = img.convert('RGB')
+                    img.save(out, format='JPEG', quality=85, optimize=True)
+                    ext = 'jpg'
+                    out_content_type = 'image/jpeg'
+
+                processed = ContentFile(out.getvalue(), name=f'user_{user_obj.id}_{uuid.uuid4().hex[:8]}.{ext}')
+                processed.content_type = out_content_type
             except Exception:
                 return render(request, 'user/edit_profile.html', {
                     'user': user_obj,
-                    'error': 'File is not a valid image or is corrupted'
+                    'error': 'File must be a valid image (JPEG, PNG, GIF, or WebP)'
                 })
+
             if user_obj.profile_pic:
                 try:
-                    storage, path = user_obj.profile_pic.storage, user_obj.profile_pic.path
-                    if storage.exists(path):
-                        storage.delete(path)
+                    user_obj.profile_pic.delete(save=False)
                 except Exception:
                     pass
-            user_obj.profile_pic = profile_pic
+            user_obj.profile_pic = processed
         elif request.POST.get('remove_pic'):
             if user_obj.profile_pic:
                 try:
-                    user_obj.profile_pic.delete()
+                    user_obj.profile_pic.delete(save=False)
                 except Exception:
                     pass
             user_obj.profile_pic = None
