@@ -20,8 +20,10 @@
       background: #e8edf2;
       min-height: 100vh;
       display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
+      gap: 16px;
       padding: 30px 16px;
     }
 
@@ -353,6 +355,14 @@
     html.dark .input-row input::placeholder { color: #64748b; }
     html.dark .strength-bar span { background: #334155; }
 
+    /* ── FOOTER ── */
+    .site-footer {
+      text-align: center; font-size: 12px; font-weight: 600; color: #64748b; letter-spacing: 0.3px;
+    }
+    .site-footer span { color: #0891b2; font-weight: 800; }
+    html.dark .site-footer { color: #94a3b8; }
+    html.dark .site-footer span { color: #22d3ee; }
+
     /* ── LOADER ── */
     .weblog-top-bar {
       position: fixed; top: 0; left: 0; height: 3px; width: 0; z-index: 9999;
@@ -532,6 +542,7 @@
     </div>
 
   </div>
+  <footer class="site-footer">Site is developed and maintained by <span>Sxo</span></footer>
 
   <script>
     function toggleTheme() {

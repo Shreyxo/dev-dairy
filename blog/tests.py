@@ -115,6 +115,7 @@ class BlogContentAndEmojiTests(TestCase):
             self.assertIn('weblog-loader', html)
             self.assertIn('showPageLoader', html)
             self.assertIn('WEBL', html)
+            self.assertIn('Site is developed and maintained by <span>Sxo</span>', html)
             self.assertNotIn('>WEB<', html)
             self.assertNotIn('.sidebar > * {', html)
 
@@ -131,6 +132,7 @@ class BlogContentAndEmojiTests(TestCase):
             self.assertIn('weblog-loader', html)
             self.assertIn('showPageLoader', html)
             self.assertIn('WEBL', html)
+            self.assertIn('Site is developed and maintained by <span>Sxo</span>', html)
             self.assertNotIn('>WEB<', html)
 
     def test_home_feed_shows_x_style_heading_excerpt_counts_and_detail_link(self):

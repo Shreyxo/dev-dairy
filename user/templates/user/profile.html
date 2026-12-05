@@ -487,6 +487,15 @@
     html.dark .empty-state { color: #64748b; }
     html.dark .empty-state svg { color: #475569; }
 
+    /* ── FOOTER ── */
+    .site-footer {
+      margin-top: 32px; padding: 16px 20px; border-top: 1px solid #e2e8f0;
+      text-align: center; font-size: 12px; font-weight: 600; color: #64748b; letter-spacing: 0.3px;
+    }
+    .site-footer span { color: #0891b2; font-weight: 800; }
+    html.dark .site-footer { border-top-color: #1e293b; color: #94a3b8; }
+    html.dark .site-footer span { color: #22d3ee; }
+
     /* ── LOADER ── */
     .weblog-top-bar {
       position: fixed; top: 0; left: 0; height: 3px; width: 0; z-index: 9999;
@@ -716,6 +725,7 @@
           <p>No posts yet</p>
         </div>
       {% endif %}
+      <footer class="site-footer">Site is developed and maintained by <span>Sxo</span></footer>
     </div>
   </div>
 
