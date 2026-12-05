@@ -10,7 +10,7 @@
 
     html, body {
       height: 100%; width: 100%;
-      font-family: 'Raleway', sans-serif;
+      font-family: 'Raleway', 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji', sans-serif;
       background: #e8edf2;
       overflow: hidden;
     }
@@ -208,7 +208,7 @@
     .title-input {
       width: 100%; border: none; outline: none;
       font-size: 22px; font-weight: 800;
-      font-family: 'Raleway', sans-serif;
+      font-family: 'Raleway', 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji', sans-serif;
       color: #333; background: transparent;
       border-bottom: 2px solid #f0f0f0;
       padding-bottom: 10px;
@@ -225,32 +225,57 @@
       border: 1px solid #f0f0f0;
       border-radius: 4px 4px 0 0;
       flex-wrap: wrap;
+      position: relative;
     }
     .tool-btn {
       width: 30px; height: 30px;
       border: none; background: transparent;
       border-radius: 4px; cursor: pointer;
       display: flex; align-items: center; justify-content: center;
-      color: #888; font-family: 'Raleway', sans-serif;
+      color: #888; font-family: 'Raleway', 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji', sans-serif;
       font-weight: 700; font-size: 12px;
       transition: all 0.15s;
     }
     .tool-btn:hover { background: #26c6da; color: #fff; }
     .tool-btn svg { width: 14px; height: 14px; }
     .tool-sep { width: 1px; height: 20px; background: #e8e8e8; margin: 0 4px; }
+    .emoji-picker-wrap { position: relative; display: inline-flex; align-items: center; }
+    .emoji-btn { font-size: 15px; line-height: 1; }
+    .emoji-picker-popup {
+      display: none; position: absolute; top: 36px; left: 0; z-index: 100;
+      width: 256px; background: #fff; border: 1px solid #e8e8e8;
+      border-radius: 6px; box-shadow: 0 8px 24px rgba(0,0,0,0.12); padding: 10px;
+    }
+    .emoji-picker-popup.open { display: block; }
+    .emoji-picker-title {
+      font-size: 9px; font-weight: 700; letter-spacing: 1.5px;
+      text-transform: uppercase; color: #aaa; margin-bottom: 8px;
+    }
+    .emoji-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
+    .emoji-item {
+      width: 26px; height: 26px; border: none; background: transparent;
+      border-radius: 4px; cursor: pointer; font-size: 16px; line-height: 1;
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji', sans-serif;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .emoji-item:hover { background: rgba(38,198,218,0.15); transform: scale(1.15); }
 
     .content-area {
       width: 100%; min-height: 280px;
       border: 1px solid #f0f0f0; border-top: none;
       border-radius: 0 0 4px 4px;
       padding: 18px; outline: none;
-      font-size: 14px; font-family: 'Raleway', sans-serif;
+      font-size: 14px; font-family: 'Raleway', 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji', sans-serif;
       color: #444; line-height: 1.8;
       background: #fff; resize: none;
       transition: border-color 0.2s;
+      word-wrap: break-word; overflow-wrap: break-word;
     }
+    .content-area p, .content-area div { min-height: 1em; margin-bottom: 8px; }
+    .content-area p:last-child, .content-area div:last-child { margin-bottom: 0; }
     .content-area:focus { border-color: #26c6da; }
-    .content-area::placeholder { color: #ddd; }
+    .content-area:empty:before { content: attr(data-placeholder); color: #ddd; pointer-events: none; }
 
     .char-count {
       text-align: right; font-size: 10px;
@@ -440,8 +465,8 @@
         <span class="topbar-title">Create New Post</span>
       </div>
       <div class="topbar-actions">
-        <button class="btn-draft" onclick="setStatus('draft'); document.getElementById('blog-form').submit()">Save as Draft</button>
-        <button class="btn-publish" onclick="document.getElementById('blog-form').submit()">Publish Post</button>
+        <button type="button" class="btn-draft" onclick="setStatus('draft'); submitBlogForm()">Save as Draft</button>
+        <button type="button" class="btn-publish" onclick="submitBlogForm()">Publish Post</button>
       </div>
     </div>
 
@@ -477,7 +502,7 @@
               name="title"
               class="title-input"
               placeholder="Enter your blog title here..."
-              value=""
+              value="{{ title|default:'' }}"
               maxlength="200"
               oninput="updateTitleCount(this)"
               required
@@ -498,7 +523,7 @@
               <button type="button" class="tool-btn" onclick="fmt('italic')" title="Italic"><i>I</i></button>
               <button type="button" class="tool-btn" onclick="fmt('underline')" title="Underline"><u>U</u></button>
               <div class="tool-sep"></div>
-              <button type="button" class="tool-btn" title="Heading">
+              <button type="button" class="tool-btn" onclick="fmtHeading()" title="Heading">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 4v16M18 4v16M6 12h12"/></svg>
               </button>
               <button type="button" class="tool-btn" onclick="fmt('insertUnorderedList')" title="Bullet list">
@@ -524,6 +549,14 @@
               <button type="button" class="tool-btn" onclick="fmt('redo')" title="Redo">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 14 20 9 15 4"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg>
               </button>
+              <div class="tool-sep"></div>
+              <div class="emoji-picker-wrap">
+                <button type="button" class="tool-btn emoji-btn" id="emoji-toggle-btn" onmousedown="saveEditorSelection()" onclick="toggleEmojiPicker(event)" title="Insert Emoji">😊</button>
+                <div class="emoji-picker-popup" id="emoji-picker-popup">
+                  <div class="emoji-picker-title">Insert Emoji</div>
+                  <div class="emoji-grid" id="emoji-grid"></div>
+                </div>
+              </div>
             </div>
 
             <div
@@ -532,8 +565,8 @@
               contenteditable="true"
               data-placeholder="Start writing your blog post here..."
               oninput="syncContent()"
-            ></div>
-            <textarea name="content" id="content-hidden" style="display:none"></textarea>
+            >{{ content|default:''|safe }}</div>
+            <textarea name="content" id="content-hidden" style="display:none">{{ content|default:'' }}</textarea>
             <div class="char-count"><span id="content-count">0</span> words</div>
           </div>
 
@@ -618,17 +651,45 @@
   }
 
   // Sync contenteditable to hidden textarea
+  const editor = document.getElementById('content-editor');
+  try {
+    document.execCommand('defaultParagraphSeparator', false, 'p');
+  } catch (e) {}
+
+  let savedRange = null;
+  function saveEditorSelection() {
+    const sel = window.getSelection();
+    if (sel && sel.rangeCount > 0 && editor.contains(sel.anchorNode)) {
+      savedRange = sel.getRangeAt(0).cloneRange();
+    }
+  }
+  editor.addEventListener('keyup', saveEditorSelection);
+  editor.addEventListener('mouseup', saveEditorSelection);
+
   function syncContent() {
-    const editor = document.getElementById('content-editor');
     document.getElementById('content-hidden').value = editor.innerHTML;
     const words = editor.innerText.trim().split(/\s+/).filter(w => w).length;
     document.getElementById('content-count').textContent = words;
   }
+  syncContent();
+  updateTitleCount(document.querySelector('.title-input'));
 
   // Placeholder for contenteditable
-  const editor = document.getElementById('content-editor');
   editor.addEventListener('focus', () => editor.classList.add('focused'));
   editor.addEventListener('blur', () => editor.classList.remove('focused'));
+  editor.addEventListener('paste', () => setTimeout(syncContent, 0));
+  editor.addEventListener('compositionend', syncContent);
+
+  function submitBlogForm() {
+    syncContent();
+    const form = document.getElementById('blog-form');
+    if (typeof form.requestSubmit === 'function') {
+      form.requestSubmit();
+    } else {
+      form.submit();
+    }
+  }
+  document.getElementById('blog-form').addEventListener('submit', syncContent);
 
   // Formatting commands
   function fmt(cmd) {
@@ -638,8 +699,67 @@
     } else {
       document.execCommand(cmd, false, null);
     }
-    document.getElementById('content-editor').focus();
+    editor.focus();
+    syncContent();
   }
+  function fmtHeading() {
+    document.execCommand('formatBlock', false, 'h2');
+    editor.focus();
+    syncContent();
+  }
+
+  // Emoji picker
+  const EMOJIS = [
+    '😀','😄','😁','😂','🥹','😊','😍','🤩',
+    '😎','🤔','🙌','👏','👍','🔥','✨','🚀',
+    '💡','💻','📝','📚','🎯','✅','❤️','💯',
+    '🎉','🌟','⚡','🛠️','📌','👉','💬','🙏'
+  ];
+  const emojiGrid = document.getElementById('emoji-grid');
+  const emojiPopup = document.getElementById('emoji-picker-popup');
+  EMOJIS.forEach(emoji => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'emoji-item';
+    btn.textContent = emoji;
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      insertEmoji(emoji);
+    };
+    emojiGrid.appendChild(btn);
+  });
+  function toggleEmojiPicker(e) {
+    e.stopPropagation();
+    emojiPopup.classList.toggle('open');
+  }
+  function insertEmoji(emoji) {
+    editor.focus();
+    const sel = window.getSelection();
+    if (savedRange) {
+      sel.removeAllRanges();
+      sel.addRange(savedRange);
+    }
+    if (sel && sel.rangeCount > 0 && editor.contains(sel.anchorNode)) {
+      const range = sel.getRangeAt(0);
+      range.deleteContents();
+      const textNode = document.createTextNode(emoji);
+      range.insertNode(textNode);
+      range.setStartAfter(textNode);
+      range.setEndAfter(textNode);
+      sel.removeAllRanges();
+      sel.addRange(range);
+      savedRange = range.cloneRange();
+    } else {
+      editor.appendChild(document.createTextNode(emoji));
+    }
+    emojiPopup.classList.remove('open');
+    syncContent();
+  }
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.emoji-picker-wrap')) {
+      emojiPopup.classList.remove('open');
+    }
+  });
 
   // Tags
   const tags = [];

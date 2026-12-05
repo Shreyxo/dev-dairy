@@ -1,5 +1,6 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.http import JsonResponse
+from django.utils.html import strip_tags
 from .models import Blog, Like, Comment
 from user.models import User
 
@@ -9,6 +10,12 @@ def get_current_user(request):
     if user_id:
         return User.objects.filter(id=user_id).first()
     return None
+
+
+def has_visible_content(html_content):
+    """Return True if HTML content has non-whitespace text or emojis."""
+    plain = strip_tags(html_content).replace('&nbsp;', ' ').replace('\xa0', ' ').strip()
+    return bool(plain)
 
 
 def blog_create(request):
@@ -24,9 +31,11 @@ def blog_create(request):
         status = request.POST.get('status', 'published')
         tags = request.POST.get('tags', '')
 
-        if not title or not content:
+        if not title or not has_visible_content(content):
             return render(request, 'blog/create_blog.html', {
                 'user': user_obj,
+                'title': title,
+                'content': content,
                 'error': 'Title and content are required.'
             })
 
@@ -117,7 +126,7 @@ def blog_update(request, blog_id):
         content = request.POST.get('content', '').strip()
         cover_image = request.FILES.get('cover_image')
 
-        if not title or not content:
+        if not title or not has_visible_content(content):
             return render(request, 'blog/update_blog.html', {
                 'blog': blog,
                 'user': user_obj,

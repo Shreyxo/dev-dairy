@@ -1,3 +1,88 @@
-from django.test import TestCase
+from django.test import TestCase, override_settings
+from django.urls import reverse
+from user.models import User
+from .models import Blog
 
-# Create your tests here.
+
+@override_settings(DEBUG=True, SESSION_COOKIE_SECURE=False, CSRF_COOKIE_SECURE=False)
+class BlogContentAndEmojiTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create(
+            first_name='Test',
+            last_name='User',
+            name='testuser',
+            email='test@example.com',
+            password='hashedpassword',
+        )
+        session = self.client.session
+        session['user_id'] = self.user.id
+        session.save()
+
+    def test_create_and_render_blog_with_spaces_divs_and_emojis(self):
+        html_content = '<p>Hello &nbsp; world 😀</p><div><br></div><div>Second line 🚀</div>'
+        response = self.client.post(reverse('blog:blog_create'), {
+            'title': 'Emoji & Spaces Post ✨',
+            'content': html_content,
+            'category': 'technology',
+            'status': 'published',
+            'tags': 'django,emoji',
+        })
+        self.assertEqual(response.status_code, 302)
+
+        blog = Blog.objects.get(title='Emoji & Spaces Post ✨')
+        self.assertEqual(blog.content, html_content)
+
+        detail_resp = self.client.get(reverse('blog:blog_detail', args=[blog.id]))
+        self.assertEqual(detail_resp.status_code, 200)
+        detail_html = detail_resp.content.decode('utf-8')
+        self.assertIn(html_content, detail_html)
+        self.assertIn('😀', detail_html)
+        self.assertIn('🚀', detail_html)
+        self.assertNotIn('&lt;div&gt;', detail_html)
+
+    def test_update_page_renders_html_without_escaping_div_tags(self):
+        html_content = 'Line 1<div><br></div><div>Line 2 😎</div>'
+        blog = Blog.objects.create(
+            title='Update Escaping Test',
+            content=html_content,
+            category='general',
+            status='published',
+            created_by=self.user,
+        )
+
+        update_resp = self.client.get(reverse('blog:blog_update', args=[blog.id]))
+        self.assertEqual(update_resp.status_code, 200)
+        update_html = update_resp.content.decode('utf-8')
+        self.assertIn(f'oninput="syncContent(); markModified(\'content-dot\')"\n            >{html_content}</div>', update_html)
+        self.assertIn('😎', update_html)
+        self.assertIn('emoji-picker-popup', update_html)
+
+        post_resp = self.client.post(reverse('blog:blog_update', args=[blog.id]), {
+            'title': 'Update Escaping Test',
+            'content': html_content,
+            'category': 'general',
+            'status': 'published',
+            'tags': '',
+        })
+        self.assertEqual(post_resp.status_code, 302)
+        detail_resp = self.client.get(reverse('blog:blog_detail', args=[blog.id]))
+        detail_html = detail_resp.content.decode('utf-8')
+        self.assertIn(html_content, detail_html)
+        self.assertNotIn('&lt;div&gt;', detail_html)
+
+    def test_rejects_whitespace_only_html_content_but_allows_emoji_only_content(self):
+        empty_resp = self.client.post(reverse('blog:blog_create'), {
+            'title': 'Empty Body',
+            'content': '<div>&nbsp; <br></div>',
+            'status': 'published',
+        })
+        self.assertEqual(empty_resp.status_code, 200)
+        self.assertEqual(Blog.objects.filter(title='Empty Body').count(), 0)
+
+        emoji_resp = self.client.post(reverse('blog:blog_create'), {
+            'title': 'Emoji Only Body',
+            'content': '<p>🔥</p>',
+            'status': 'published',
+        })
+        self.assertEqual(emoji_resp.status_code, 302)
+        self.assertEqual(Blog.objects.filter(title='Emoji Only Body').count(), 1)

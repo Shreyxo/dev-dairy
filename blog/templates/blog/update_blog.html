@@ -7,7 +7,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Raleway:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body { height: 100%; width: 100%; font-family: 'Raleway', sans-serif; background: #e8edf2; overflow: hidden; }
+    html, body { height: 100%; width: 100%; font-family: 'Raleway', 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji', sans-serif; background: #e8edf2; overflow: hidden; }
     .page { display: flex; width: 100vw; height: 100vh; }
 
     /* ── SIDEBAR ── */
@@ -113,21 +113,31 @@
     .modified-dot { width: 7px; height: 7px; border-radius: 50%; background: #f59e0b; display: inline-block; margin-left: 4px; animation: pulse 1.5s ease-in-out infinite; }
     @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
 
-    .title-input { width: 100%; border: none; outline: none; font-size: 22px; font-weight: 800; font-family: 'Raleway', sans-serif; color: #333; background: transparent; border-bottom: 2px solid #f0f0f0; padding-bottom: 10px; transition: border-color 0.2s; }
+    .title-input { width: 100%; border: none; outline: none; font-size: 22px; font-weight: 800; font-family: 'Raleway', 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji', sans-serif; color: #333; background: transparent; border-bottom: 2px solid #f0f0f0; padding-bottom: 10px; transition: border-color 0.2s; }
     .title-input:focus { border-color: #26c6da; }
     .title-input::placeholder { color: #ddd; font-weight: 600; }
     .char-count { text-align: right; font-size: 10px; color: #ccc; font-weight: 600; letter-spacing: 1px; margin-top: 6px; }
 
     /* Toolbar */
-    .toolbar { display: flex; align-items: center; gap: 4px; padding: 10px 12px; background: #fafafa; border: 1px solid #f0f0f0; border-radius: 4px 4px 0 0; flex-wrap: wrap; }
-    .tool-btn { width: 30px; height: 30px; border: none; background: transparent; border-radius: 4px; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #888; font-family: 'Raleway', sans-serif; font-weight: 700; font-size: 12px; transition: all 0.15s; }
+    .toolbar { display: flex; align-items: center; gap: 4px; padding: 10px 12px; background: #fafafa; border: 1px solid #f0f0f0; border-radius: 4px 4px 0 0; flex-wrap: wrap; position: relative; }
+    .tool-btn { width: 30px; height: 30px; border: none; background: transparent; border-radius: 4px; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #888; font-family: 'Raleway', 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji', sans-serif; font-weight: 700; font-size: 12px; transition: all 0.15s; }
     .tool-btn:hover { background: #26c6da; color: #fff; }
     .tool-btn svg { width: 14px; height: 14px; }
     .tool-sep { width: 1px; height: 20px; background: #e8e8e8; margin: 0 4px; }
+    .emoji-picker-wrap { position: relative; display: inline-flex; align-items: center; }
+    .emoji-btn { font-size: 15px; line-height: 1; }
+    .emoji-picker-popup { display: none; position: absolute; top: 36px; left: 0; z-index: 100; width: 256px; background: #fff; border: 1px solid #e8e8e8; border-radius: 6px; box-shadow: 0 8px 24px rgba(0,0,0,0.12); padding: 10px; }
+    .emoji-picker-popup.open { display: block; }
+    .emoji-picker-title { font-size: 9px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: #aaa; margin-bottom: 8px; }
+    .emoji-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
+    .emoji-item { width: 26px; height: 26px; border: none; background: transparent; border-radius: 4px; cursor: pointer; font-size: 16px; line-height: 1; display: flex; align-items: center; justify-content: center; font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji', sans-serif; transition: background 0.15s, transform 0.1s; }
+    .emoji-item:hover { background: rgba(38,198,218,0.15); transform: scale(1.15); }
 
-    .content-area { width: 100%; min-height: 280px; border: 1px solid #f0f0f0; border-top: none; border-radius: 0 0 4px 4px; padding: 18px; outline: none; font-size: 14px; font-family: 'Raleway', sans-serif; color: #444; line-height: 1.8; background: #fff; transition: border-color 0.2s; }
+    .content-area { width: 100%; min-height: 280px; border: 1px solid #f0f0f0; border-top: none; border-radius: 0 0 4px 4px; padding: 18px; outline: none; font-size: 14px; font-family: 'Raleway', 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji', sans-serif; color: #444; line-height: 1.8; background: #fff; transition: border-color 0.2s; word-wrap: break-word; overflow-wrap: break-word; }
+    .content-area p, .content-area div { min-height: 1em; margin-bottom: 8px; }
+    .content-area p:last-child, .content-area div:last-child { margin-bottom: 0; }
     .content-area:focus { border-color: #26c6da; }
-    .content-area:empty:before { content: attr(data-placeholder); color: #ddd; }
+    .content-area:empty:before { content: attr(data-placeholder); color: #ddd; pointer-events: none; }
 
     /* Side panel */
     .editor-side { width: 260px; min-width: 260px; display: flex; flex-direction: column; gap: 16px; }
@@ -275,8 +285,8 @@
           Saved
         </div>
         <a href="{% url 'user:profile' %}" class="btn-discard">Discard</a>
-        <button class="btn-draft" onclick="setStatus('draft'); document.getElementById('update-form').submit()">Save Draft</button>
-        <button class="btn-update" onclick="document.getElementById('update-form').submit()">
+        <button type="button" class="btn-draft" onclick="setStatus('draft'); submitUpdateForm()">Save Draft</button>
+        <button type="button" class="btn-update" onclick="submitUpdateForm()">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
           Update Post
         </button>
@@ -339,7 +349,7 @@
               <button type="button" class="tool-btn" onclick="fmt('italic')"><i>I</i></button>
               <button type="button" class="tool-btn" onclick="fmt('underline')"><u>U</u></button>
               <div class="tool-sep"></div>
-              <button type="button" class="tool-btn" title="Heading">
+              <button type="button" class="tool-btn" onclick="fmtHeading()" title="Heading">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 4v16M18 4v16M6 12h12"/></svg>
               </button>
               <button type="button" class="tool-btn" onclick="fmt('insertUnorderedList')">
@@ -362,9 +372,17 @@
               <button type="button" class="tool-btn" onclick="fmt('undo')">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
               </button>
-              <button type="button" class="tool-btn" onclick="fmt('redo')">
+              <button type="button" class="tool-btn" onclick="fmt('redo')" title="Redo">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 14 20 9 15 4"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg>
               </button>
+              <div class="tool-sep"></div>
+              <div class="emoji-picker-wrap">
+                <button type="button" class="tool-btn emoji-btn" id="emoji-toggle-btn" onmousedown="saveEditorSelection()" onclick="toggleEmojiPicker(event)" title="Insert Emoji">😊</button>
+                <div class="emoji-picker-popup" id="emoji-picker-popup">
+                  <div class="emoji-picker-title">Insert Emoji</div>
+                  <div class="emoji-grid" id="emoji-grid"></div>
+                </div>
+              </div>
             </div>
             <div
               id="content-editor"
@@ -372,7 +390,7 @@
               contenteditable="true"
               data-placeholder="Write your blog content here..."
               oninput="syncContent(); markModified('content-dot')"
-            >{{ blog.content }}</div>
+            >{{ blog.content|safe }}</div>
             <textarea name="content" id="content-hidden" style="display:none">{{ blog.content }}</textarea>
             <div class="char-count"><span id="content-count">0</span> words</div>
           </div>
@@ -519,13 +537,41 @@
   updateTitleCount(document.getElementById('title-input'));
 
   // Sync editor to textarea
+  const editor = document.getElementById('content-editor');
+  try {
+    document.execCommand('defaultParagraphSeparator', false, 'p');
+  } catch (e) {}
+
+  let savedRange = null;
+  function saveEditorSelection() {
+    const sel = window.getSelection();
+    if (sel && sel.rangeCount > 0 && editor.contains(sel.anchorNode)) {
+      savedRange = sel.getRangeAt(0).cloneRange();
+    }
+  }
+  editor.addEventListener('keyup', saveEditorSelection);
+  editor.addEventListener('mouseup', saveEditorSelection);
+
   function syncContent() {
-    const editor = document.getElementById('content-editor');
     document.getElementById('content-hidden').value = editor.innerHTML;
     const words = editor.innerText.trim().split(/\s+/).filter(w => w).length;
     document.getElementById('content-count').textContent = words;
   }
   syncContent();
+
+  editor.addEventListener('paste', () => setTimeout(() => { syncContent(); markModified('content-dot'); }, 0));
+  editor.addEventListener('compositionend', () => { syncContent(); markModified('content-dot'); });
+
+  function submitUpdateForm() {
+    syncContent();
+    const form = document.getElementById('update-form');
+    if (typeof form.requestSubmit === 'function') {
+      form.requestSubmit();
+    } else {
+      form.submit();
+    }
+  }
+  document.getElementById('update-form').addEventListener('submit', syncContent);
 
   // Formatting
   function fmt(cmd) {
@@ -535,8 +581,70 @@
     } else {
       document.execCommand(cmd, false, null);
     }
-    document.getElementById('content-editor').focus();
+    editor.focus();
+    syncContent();
+    markModified('content-dot');
   }
+  function fmtHeading() {
+    document.execCommand('formatBlock', false, 'h2');
+    editor.focus();
+    syncContent();
+    markModified('content-dot');
+  }
+
+  // Emoji picker
+  const EMOJIS = [
+    '😀','😄','😁','😂','🥹','😊','😍','🤩',
+    '😎','🤔','🙌','👏','👍','🔥','✨','🚀',
+    '💡','💻','📝','📚','🎯','✅','❤️','💯',
+    '🎉','🌟','⚡','🛠️','📌','👉','💬','🙏'
+  ];
+  const emojiGrid = document.getElementById('emoji-grid');
+  const emojiPopup = document.getElementById('emoji-picker-popup');
+  EMOJIS.forEach(emoji => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'emoji-item';
+    btn.textContent = emoji;
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      insertEmoji(emoji);
+    };
+    emojiGrid.appendChild(btn);
+  });
+  function toggleEmojiPicker(e) {
+    e.stopPropagation();
+    emojiPopup.classList.toggle('open');
+  }
+  function insertEmoji(emoji) {
+    editor.focus();
+    const sel = window.getSelection();
+    if (savedRange) {
+      sel.removeAllRanges();
+      sel.addRange(savedRange);
+    }
+    if (sel && sel.rangeCount > 0 && editor.contains(sel.anchorNode)) {
+      const range = sel.getRangeAt(0);
+      range.deleteContents();
+      const textNode = document.createTextNode(emoji);
+      range.insertNode(textNode);
+      range.setStartAfter(textNode);
+      range.setEndAfter(textNode);
+      sel.removeAllRanges();
+      sel.addRange(range);
+      savedRange = range.cloneRange();
+    } else {
+      editor.appendChild(document.createTextNode(emoji));
+    }
+    emojiPopup.classList.remove('open');
+    syncContent();
+    markModified('content-dot');
+  }
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.emoji-picker-wrap')) {
+      emojiPopup.classList.remove('open');
+    }
+  });
 
   // Modified indicators
   function markModified(dotId) {
