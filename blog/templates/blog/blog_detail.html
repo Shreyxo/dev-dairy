@@ -122,6 +122,34 @@
     .blog-stats { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
     .blog-stats span { font-size: 11px; color: #888; font-weight: 600; display: flex; align-items: center; gap: 4px; }
     .blog-stats svg { width: 14px; height: 14px; }
+    .blog-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .post-tag-pill {
+      display: inline-flex; align-items: center;
+      font-size: 11px; font-weight: 700;
+      color: #0891b2; background: rgba(6,182,212,0.1);
+      border: 1px solid rgba(6,182,212,0.22);
+      padding: 4px 12px; border-radius: 20px;
+      text-decoration: none; transition: all 0.18s;
+    }
+    .post-tag-pill:hover { background: #06b6d4; border-color: #06b6d4; color: #fff; }
+
+    .related-posts-section { margin-top: 32px; padding-top: 28px; border-top: 1px solid #eee; }
+    .related-posts-title { font-size: 16px; font-weight: 700; color: #333; margin-bottom: 16px; }
+    .related-posts-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+    .related-post-card {
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: 16px; border-radius: 10px; background: #fff;
+      border: 1px solid #e2e8f0; text-decoration: none; color: inherit;
+      transition: all 0.2s;
+    }
+    .related-post-card:hover { border-color: #26c6da; transform: translateY(-2px); box-shadow: 0 6px 18px rgba(0,0,0,0.06); }
+    .related-post-title { font-size: 14px; font-weight: 800; color: #0f172a; line-height: 1.4; margin-bottom: 8px; }
+    .related-post-meta { font-size: 11px; color: #64748b; font-weight: 600; margin-bottom: 10px; }
+    .related-post-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+    .related-post-tag {
+      font-size: 10px; font-weight: 700; color: #0891b2;
+      background: rgba(6,182,212,0.1); padding: 2px 8px; border-radius: 16px;
+    }
 
     .like-comment-actions { display: flex; gap: 12px; margin-top: 24px; padding-top: 24px; border-top: 1px solid #eee; }
     .action-btn { display: flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 20px; background: #f5f5f5; color: #666; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.2s; border: none; }
@@ -197,7 +225,14 @@
     html.dark .author-info .author-name { color: #e2e8f0; }
     html.dark .author-info .author-date, html.dark .blog-stats span, html.dark .comment-date { color: #94a3b8; }
     html.dark .blog-content, html.dark .comment-text { color: #cbd5e1; }
-    html.dark .like-comment-actions, html.dark .comments-section { border-top-color: #334155; }
+    html.dark .like-comment-actions, html.dark .comments-section, html.dark .related-posts-section { border-top-color: #334155; }
+    html.dark .post-tag-pill { background: rgba(34,211,238,0.12); border-color: rgba(34,211,238,0.28); color: #22d3ee; }
+    html.dark .post-tag-pill:hover { background: #06b6d4; border-color: #06b6d4; color: #fff; }
+    html.dark .related-posts-title, html.dark .related-post-title { color: #f1f5f9; }
+    html.dark .related-post-card { background: #1e293b; border-color: #334155; }
+    html.dark .related-post-card:hover { border-color: #22d3ee; }
+    html.dark .related-post-meta { color: #94a3b8; }
+    html.dark .related-post-tag { background: rgba(34,211,238,0.14); color: #22d3ee; }
     html.dark .action-btn { background: #1e293b; color: #cbd5e1; border: 1px solid #334155; }
     html.dark .action-btn:hover { background: #334155; }
     html.dark .action-btn.liked { background: rgba(229,57,53,0.16); color: #f87171; border-color: rgba(248,113,113,0.3); }
@@ -381,6 +416,13 @@
             </span>
           </div>
         </div>
+        {% if blog.tag_list %}
+        <div class="blog-tags" aria-label="Post tags">
+          {% for tag in blog.tag_list %}
+          <a href="{% url 'blog:blog_list' %}?tag={{ tag|urlencode }}" class="post-tag-pill">#{{ tag }}</a>
+          {% endfor %}
+        </div>
+        {% endif %}
       </div>
 
       {% if blog.img %}
@@ -404,6 +446,27 @@
         </a>
         {% endif %}
       </div>
+
+      {% if related_blogs %}
+      <div class="related-posts-section">
+        <h3 class="related-posts-title">Related Posts by Tags</h3>
+        <div class="related-posts-grid">
+          {% for rel in related_blogs %}
+          <a href="{% url 'blog:blog_detail' rel.id %}" class="related-post-card">
+            <div>
+              <div class="related-post-title">{{ rel.title }}</div>
+              <div class="related-post-meta">{{ rel.display_author }} · {{ rel.created_at|date:"M d, Y" }}</div>
+            </div>
+            <div class="related-post-tags">
+              {% for rtag in rel.shared_tags %}
+              <span class="related-post-tag">#{{ rtag }}</span>
+              {% endfor %}
+            </div>
+          </a>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
 
       <div class="comments-section">
         <h3 class="comments-title">Comments ({{ blog.comment_count }})</h3>

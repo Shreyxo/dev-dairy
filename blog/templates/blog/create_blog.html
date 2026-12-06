@@ -750,7 +750,7 @@
             <div class="tags-wrap" id="tags-wrap" onclick="document.getElementById('tag-input').focus()">
               <input type="text" class="tags-input" id="tag-input" placeholder="Add tag..." onkeydown="addTag(event)"/>
             </div>
-            <input type="hidden" name="tags" id="tags-hidden"/>
+            <input type="hidden" name="tags" id="tags-hidden" value="{{ tags|default:'' }}"/>
             <p class="tags-hint">Press Enter or comma to add a tag</p>
           </div>
 
@@ -820,6 +820,7 @@
 
   function submitBlogForm() {
     syncContent();
+    flushPendingTag();
     const form = document.getElementById('blog-form');
     if (typeof form.requestSubmit === 'function') {
       form.requestSubmit();
@@ -828,7 +829,10 @@
       form.submit();
     }
   }
-  document.getElementById('blog-form').addEventListener('submit', syncContent);
+  document.getElementById('blog-form').addEventListener('submit', function() {
+    syncContent();
+    flushPendingTag();
+  });
 
   // Formatting commands
   function fmt(cmd) {
@@ -905,13 +909,32 @@
   });
 
   // Tags
+  const initialTags = "{{ tags|default:''|escapejs }}".split(',').map(t => t.trim().replace(/^#+/, '').trim()).filter(Boolean);
   const tags = [];
+  initialTags.forEach(pushTagIfNew);
+  renderTags();
+
+  function pushTagIfNew(raw) {
+    const val = raw.trim().replace(/,$/, '').replace(/^#+/, '').trim();
+    if (val && !tags.some(t => t.toLowerCase() === val.toLowerCase())) {
+      tags.push(val);
+      return true;
+    }
+    return false;
+  }
+  function flushPendingTag() {
+    const input = document.getElementById('tag-input');
+    if (!input) return;
+    if (input.value.trim()) {
+      input.value.split(',').forEach(pushTagIfNew);
+      input.value = '';
+      renderTags();
+    }
+  }
   function addTag(e) {
     if (e.key === 'Enter' || e.key === ',') {
       e.preventDefault();
-      const val = e.target.value.trim().replace(/,$/, '');
-      if (val && !tags.includes(val)) {
-        tags.push(val);
+      if (pushTagIfNew(e.target.value)) {
         renderTags();
       }
       e.target.value = '';

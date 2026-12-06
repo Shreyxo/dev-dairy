@@ -709,6 +709,7 @@
 
   function submitUpdateForm() {
     syncContent();
+    flushPendingTag();
     const form = document.getElementById('update-form');
     if (typeof form.requestSubmit === 'function') {
       form.requestSubmit();
@@ -717,7 +718,10 @@
       form.submit();
     }
   }
-  document.getElementById('update-form').addEventListener('submit', syncContent);
+  document.getElementById('update-form').addEventListener('submit', function() {
+    syncContent();
+    flushPendingTag();
+  });
 
   // Formatting
   function fmt(cmd) {
@@ -807,15 +811,32 @@
   }
 
   // Tags — pre-populate from Django
-  const initialTags = "{{ blog.tags|default:''|escapejs }}".split(',').map(t => t.trim()).filter(Boolean);
-  const tags = [...initialTags];
+  const initialTags = "{{ blog.tags|default:''|escapejs }}".split(',').map(t => t.trim().replace(/^#+/, '').trim()).filter(Boolean);
+  const tags = [];
+  function pushTagIfNew(raw) {
+    const val = raw.trim().replace(/,$/, '').replace(/^#+/, '').trim();
+    if (val && !tags.some(t => t.toLowerCase() === val.toLowerCase())) {
+      tags.push(val);
+      return true;
+    }
+    return false;
+  }
+  initialTags.forEach(pushTagIfNew);
   renderTags();
 
+  function flushPendingTag() {
+    const input = document.getElementById('tag-input');
+    if (!input) return;
+    if (input.value.trim()) {
+      input.value.split(',').forEach(pushTagIfNew);
+      input.value = '';
+      renderTags();
+    }
+  }
   function addTag(e) {
     if (e.key === 'Enter' || e.key === ',') {
       e.preventDefault();
-      const val = e.target.value.trim().replace(/,$/, '');
-      if (val && !tags.includes(val)) { tags.push(val); renderTags(); }
+      if (pushTagIfNew(e.target.value)) { renderTags(); }
       e.target.value = '';
     }
   }

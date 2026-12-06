@@ -136,7 +136,8 @@
       padding: 5px 10px; border-radius: 20px; cursor: pointer;
       transition: all 0.2s; text-decoration: none;
     }
-    .tag-pill:hover { background: #e0f7fa; color: #0891b2; border-color: #a5f3fc; }
+    .tag-pill:hover, .tag-pill.active { background: #e0f7fa; color: #0891b2; border-color: #a5f3fc; }
+    .tag-pill.active { background: #06b6d4; color: #fff; border-color: #06b6d4; }
 
     /* Write CTA */
     .write-btn {
@@ -385,6 +386,46 @@
       display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
       overflow: hidden; word-wrap: break-word;
     }
+    .x-post-tags {
+      display: flex; flex-wrap: wrap; gap: 6px;
+      margin-top: 10px;
+    }
+    .post-tag-pill {
+      display: inline-flex; align-items: center;
+      font-size: 11px; font-weight: 700;
+      color: #0891b2; background: rgba(6,182,212,0.1);
+      border: 1px solid rgba(6,182,212,0.22);
+      padding: 3px 10px; border-radius: 20px;
+      text-decoration: none; transition: all 0.18s;
+    }
+    .post-tag-pill:hover {
+      background: #06b6d4; border-color: #06b6d4; color: #fff;
+    }
+    .active-filter-bar {
+      max-width: 720px; margin: 0 auto 16px;
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 10px;
+      background: #fff; border: 1px solid #e2e8f0; border-radius: 12px;
+      padding: 10px 14px;
+    }
+    .filter-chips { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .filter-chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 11.5px; font-weight: 700; color: #0891b2;
+      background: rgba(6,182,212,0.12); padding: 4px 10px; border-radius: 20px;
+    }
+    .clear-filter-btn {
+      font-size: 11px; font-weight: 700; color: #64748b;
+      text-decoration: none; padding: 4px 10px; border-radius: 16px;
+      background: #f1f5f9; transition: all 0.18s;
+    }
+    .clear-filter-btn:hover { background: #e2e8f0; color: #0f172a; }
+    .empty-feed-box {
+      max-width: 720px; margin: 0 auto;
+      background: #fff; border: 1px solid #e2e8f0; border-radius: 12px;
+      padding: 36px 24px; text-align: center; color: #64748b;
+    }
+    .empty-feed-box p { font-size: 14px; margin-bottom: 14px; font-weight: 600; }
     .x-media {
       margin-top: 12px;
       border-radius: 12px;
@@ -484,6 +525,14 @@
     html.dark .x-delete-btn { background: rgba(239,68,68,0.12); border-color: rgba(248,113,113,0.36); color: #fca5a5; }
     html.dark .x-delete-btn:hover { background: #dc2626; border-color: #dc2626; color: #fff; }
     html.dark .x-tag { background: rgba(38,198,218,0.16); color: #26c6da; }
+    html.dark .tag-pill { background: #1e293b; border-color: #334155; color: #cbd5e1; }
+    html.dark .tag-pill:hover, html.dark .tag-pill.active { background: #06b6d4; border-color: #06b6d4; color: #fff; }
+    html.dark .post-tag-pill { background: rgba(34,211,238,0.12); border-color: rgba(34,211,238,0.28); color: #22d3ee; }
+    html.dark .post-tag-pill:hover { background: #06b6d4; border-color: #06b6d4; color: #fff; }
+    html.dark .active-filter-bar, html.dark .empty-feed-box { background: #1e293b; border-color: #334155; color: #cbd5e1; }
+    html.dark .filter-chip { background: rgba(34,211,238,0.16); color: #22d3ee; }
+    html.dark .clear-filter-btn { background: #0f172a; color: #cbd5e1; border: 1px solid #334155; }
+    html.dark .clear-filter-btn:hover { background: #334155; color: #fff; }
     html.dark .x-media { border-color: #334155; }
     html.dark .section-label { color: #94a3b8; }
     html.dark .section-label::after { background: #334155; }
@@ -572,7 +621,13 @@
     <div class="section-head">Blog Search</div>
     <form method="GET" action="{% url 'blog:blog_list' %}" class="sidebar-search">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-      <input type="text" name="search" placeholder="Search blogs..." value="{{ search_query|default:'' }}"/>
+      <input type="text" name="search" placeholder="Search posts or tags..." value="{{ search_query|default:'' }}"/>
+      {% if current_tab and current_tab != 'recommended' %}
+      <input type="hidden" name="tab" value="{{ current_tab }}"/>
+      {% endif %}
+      {% if selected_category %}
+      <input type="hidden" name="category" value="{{ selected_category }}"/>
+      {% endif %}
     </form>
 
     <div class="section-head">Navigation</div>
@@ -618,7 +673,7 @@
         <span class="cat-count">{{ blogs|length|default:"0" }}</span>
       </a>
       {% for cat in categories %}
-      <a href="{% url 'blog:blog_list' %}?category={{ cat }}" class="cat-item {% if selected_category == cat %}active{% endif %}">
+      <a href="{% url 'blog:blog_list' %}?category={{ cat|urlencode }}{% if selected_tag %}&tag={{ selected_tag|urlencode }}{% endif %}{% if search_query %}&search={{ search_query|urlencode }}{% endif %}" class="cat-item {% if selected_category == cat %}active{% endif %}">
         <div class="cat-left">
           <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
           {{ cat|title }}
@@ -626,6 +681,17 @@
       </a>
       {% endfor %}
     </div>
+
+    {% if popular_tags %}
+    <div class="section-head">Tags</div>
+    <div class="tag-cloud">
+      {% for tag in popular_tags %}
+      <a href="{% url 'blog:blog_list' %}?tag={{ tag.name|urlencode }}{% if current_tab and current_tab != 'recommended' %}&tab={{ current_tab|urlencode }}{% endif %}{% if selected_category %}&category={{ selected_category|urlencode }}{% endif %}" class="tag-pill {% if selected_tag and selected_tag|lower == tag.name|lower %}active{% endif %}">
+        #{{ tag.name }}
+      </a>
+      {% endfor %}
+    </div>
+    {% endif %}
 
     {% if logged_in_user %}
     <a href="{% url 'blog:blog_create' %}" class="write-btn">
@@ -642,15 +708,15 @@
     <!-- Topbar -->
     <div class="topbar">
       <div class="topbar-left">
-        <a href="{% url 'blog:blog_list' %}?tab=recommended" class="tab {% if current_tab == 'recommended' or not current_tab %}active{% endif %}">Recommended</a>
-        <a href="{% url 'blog:blog_list' %}?tab=latest" class="tab {% if current_tab == 'latest' %}active{% endif %}">Latest</a>
-        <a href="{% url 'blog:blog_list' %}?tab=popular" class="tab {% if current_tab == 'popular' %}active{% endif %}">Most Popular</a>
+        <a href="{% url 'blog:blog_list' %}?tab=recommended{% if selected_category %}&category={{ selected_category|urlencode }}{% endif %}{% if selected_tag %}&tag={{ selected_tag|urlencode }}{% endif %}{% if search_query %}&search={{ search_query|urlencode }}{% endif %}" class="tab {% if current_tab == 'recommended' or not current_tab %}active{% endif %}">Recommended</a>
+        <a href="{% url 'blog:blog_list' %}?tab=latest{% if selected_category %}&category={{ selected_category|urlencode }}{% endif %}{% if selected_tag %}&tag={{ selected_tag|urlencode }}{% endif %}{% if search_query %}&search={{ search_query|urlencode }}{% endif %}" class="tab {% if current_tab == 'latest' %}active{% endif %}">Latest</a>
+        <a href="{% url 'blog:blog_list' %}?tab=popular{% if selected_category %}&category={{ selected_category|urlencode }}{% endif %}{% if selected_tag %}&tag={{ selected_tag|urlencode }}{% endif %}{% if search_query %}&search={{ search_query|urlencode }}{% endif %}" class="tab {% if current_tab == 'popular' %}active{% endif %}">Most Popular</a>
         {% if logged_in_user %}
-        <a href="{% url 'blog:blog_list' %}?tab=following" class="tab {% if current_tab == 'following' %}active{% endif %}">Following</a>
+        <a href="{% url 'blog:blog_list' %}?tab=following{% if selected_category %}&category={{ selected_category|urlencode }}{% endif %}{% if selected_tag %}&tag={{ selected_tag|urlencode }}{% endif %}{% if search_query %}&search={{ search_query|urlencode }}{% endif %}" class="tab {% if current_tab == 'following' %}active{% endif %}">Following</a>
         {% endif %}
       </div>
       <div class="topbar-right">
-        <select class="sort-select" onchange="if(window.showPageLoader)window.showPageLoader(false); window.location.href='{% url 'blog:blog_list' %}?tab={{ current_tab|default:'recommended' }}&category=' + this.value">
+        <select class="sort-select" onchange="if(window.showPageLoader)window.showPageLoader(false); window.location.href='{% url 'blog:blog_list' %}?tab={{ current_tab|default:'recommended'|urlencode }}{% if selected_tag %}&tag={{ selected_tag|urlencode }}{% endif %}{% if search_query %}&search={{ search_query|urlencode }}{% endif %}&category=' + encodeURIComponent(this.value)">
           <option value="">All Categories</option>
           {% for cat in categories %}
           <option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat|title }}</option>
@@ -667,6 +733,23 @@
 
     <!-- Content -->
     <div class="content" id="main-content">
+
+      {% if search_query or selected_tag or selected_category %}
+      <div class="active-filter-bar">
+        <div class="filter-chips">
+          {% if search_query %}
+          <span class="filter-chip">Search: "{{ search_query }}"</span>
+          {% endif %}
+          {% if selected_tag %}
+          <span class="filter-chip">Tag: #{{ selected_tag }}</span>
+          {% endif %}
+          {% if selected_category %}
+          <span class="filter-chip">Category: {{ selected_category|title }}</span>
+          {% endif %}
+        </div>
+        <a href="{% url 'blog:blog_list' %}" class="clear-filter-btn">Clear filters</a>
+      </div>
+      {% endif %}
 
       {% if blogs %}
       <div class="section-label">Posts</div>
@@ -698,6 +781,14 @@
             <h2 class="x-title">{{ blog.title }}</h2>
             {% if blog.excerpt %}
             <p class="x-excerpt">{{ blog.excerpt|truncatechars:240 }}</p>
+            {% endif %}
+
+            {% if blog.tag_list %}
+            <div class="x-post-tags">
+              {% for tag in blog.tag_list %}
+              <a href="{% url 'blog:blog_list' %}?tag={{ tag|urlencode }}" class="post-tag-pill">#{{ tag }}</a>
+              {% endfor %}
+            </div>
             {% endif %}
 
             {% if blog.img %}
@@ -741,6 +832,12 @@
       </div>
       {% else %}
       <div class="section-label">No Posts Yet</div>
+      {% if search_query or selected_tag or selected_category %}
+      <div class="empty-feed-box">
+        <p>No posts found matching your current filter.</p>
+        <a href="{% url 'blog:blog_list' %}" class="clear-filter-btn">Show all posts</a>
+      </div>
+      {% endif %}
       {% endif %}
 
       <footer class="site-footer">Site is developed and maintained by <span>Sxo</span></footer>

@@ -244,3 +244,123 @@ class BlogContentAndEmojiTests(TestCase):
         })
         self.assertEqual(bad_resp.status_code, 200)
         self.assertEqual(Blog.objects.filter(title='SVG Upload Attempt').count(), 0)
+
+
+@override_settings(DEBUG=True, SESSION_COOKIE_SECURE=False, CSRF_COOKIE_SECURE=False)
+class BlogTagsVisibilityAndSearchTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create(
+            first_name='Tag',
+            last_name='Tester',
+            name='tagtester',
+            email='tags@example.com',
+            password='pw',
+        )
+        session = self.client.session
+        session['user_id'] = self.user.id
+        session.save()
+
+        self.django_post = Blog.objects.create(
+            title='Building APIs',
+            content='<p>Backend guide</p>',
+            category='technology',
+            status='published',
+            tags='django,python,api',
+            created_by=self.user,
+        )
+        self.js_post = Blog.objects.create(
+            title='Frontend Patterns',
+            content='<p>UI guide</p>',
+            category='technology',
+            status='published',
+            tags='javascript,frontend',
+            created_by=self.user,
+        )
+        self.java_post = Blog.objects.create(
+            title='JVM Deep Dive',
+            content='<p>Memory model</p>',
+            category='technology',
+            status='published',
+            tags='java,backend',
+            created_by=self.user,
+        )
+        self.related_python_post = Blog.objects.create(
+            title='Async Workers',
+            content='<p>Task queues</p>',
+            category='technology',
+            status='published',
+            tags='python,django',
+            created_by=self.user,
+        )
+        self.draft_tagged = Blog.objects.create(
+            title='Secret Django Draft',
+            content='<p>Hidden</p>',
+            category='technology',
+            status='draft',
+            tags='django',
+            created_by=self.user,
+        )
+
+    def test_tags_are_normalized_on_create_and_visible_across_post_views(self):
+        resp = self.client.post(reverse('blog:blog_create'), {
+            'title': 'Normalized Tags Post',
+            'content': '<p>Hello tags</p>',
+            'category': 'technology',
+            'status': 'published',
+            'tags': ' #Django , Python, django, , #web ',
+        })
+        self.assertEqual(resp.status_code, 302)
+        created = Blog.objects.get(title='Normalized Tags Post')
+        self.assertEqual(created.tags, 'Django,Python,web')
+        self.assertEqual(created.tag_list, ['Django', 'Python', 'web'])
+
+        home_html = self.client.get(reverse('blog:blog_list')).content.decode('utf-8')
+        self.assertIn('#Django', home_html)
+        self.assertIn('#Python', home_html)
+        self.assertIn('#web', home_html)
+        self.assertIn('?tag=Django', home_html)
+
+        detail_html = self.client.get(reverse('blog:blog_detail', args=[created.id])).content.decode('utf-8')
+        self.assertIn('#Django', detail_html)
+        self.assertIn('#Python', detail_html)
+        self.assertIn('#web', detail_html)
+
+        profile_html = self.client.get(reverse('user:profile')).content.decode('utf-8')
+        self.assertIn('#Django', profile_html)
+
+        view_user_html = self.client.get(reverse('user:view_user', args=[self.user.id])).content.decode('utf-8')
+        self.assertIn('#Django', view_user_html)
+
+    def test_search_query_finds_posts_by_related_tags_and_title(self):
+        resp = self.client.get(reverse('blog:blog_list'), {'search': '#python'})
+        self.assertEqual(resp.status_code, 200)
+        html_body = resp.content.decode('utf-8')
+        self.assertIn('Building APIs', html_body)
+        self.assertIn('Async Workers', html_body)
+        self.assertNotIn('Frontend Patterns', html_body)
+        self.assertNotIn('JVM Deep Dive', html_body)
+        self.assertNotIn('Secret Django Draft', html_body)
+
+        # Title search still works alongside tag search
+        title_resp = self.client.get(reverse('blog:blog_list'), {'search': 'Frontend'})
+        title_html = title_resp.content.decode('utf-8')
+        self.assertIn('Frontend Patterns', title_html)
+        self.assertNotIn('Building APIs', title_html)
+
+    def test_tag_filter_matches_exact_tag_case_insensitively(self):
+        resp = self.client.get(reverse('blog:blog_list'), {'tag': 'JAVA'})
+        self.assertEqual(resp.status_code, 200)
+        html_body = resp.content.decode('utf-8')
+        self.assertIn('JVM Deep Dive', html_body)
+        # Must not match 'javascript' substring
+        self.assertNotIn('Frontend Patterns', html_body)
+        self.assertNotIn('Building APIs', html_body)
+
+    def test_blog_detail_shows_related_posts_by_tags(self):
+        resp = self.client.get(reverse('blog:blog_detail', args=[self.django_post.id]))
+        self.assertEqual(resp.status_code, 200)
+        html_body = resp.content.decode('utf-8')
+        self.assertIn('Related Posts by Tags', html_body)
+        self.assertIn('Async Workers', html_body)
+        self.assertNotIn('Frontend Patterns', html_body)
+        self.assertNotIn('Secret Django Draft', html_body)

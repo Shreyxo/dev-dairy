@@ -1,6 +1,37 @@
 from django.db import models
 from user.models import User
 
+
+def parse_tags(raw_tags):
+    """Split a comma-separated tag string into a deduplicated list of clean tags."""
+    if not raw_tags:
+        return []
+    seen = set()
+    result = []
+    for part in raw_tags.split(','):
+        cleaned = part.strip().lstrip('#').strip()
+        if not cleaned:
+            continue
+        key = cleaned.lower()
+        if key not in seen:
+            seen.add(key)
+            result.append(cleaned)
+    return result
+
+
+def normalize_tags(raw_tags, max_length=200):
+    """Return a clean comma-separated tag string fitting within max_length."""
+    kept = []
+    current_len = 0
+    for tag in parse_tags(raw_tags):
+        addition = len(tag) + (1 if kept else 0)
+        if current_len + addition > max_length:
+            break
+        kept.append(tag)
+        current_len += addition
+    return ','.join(kept)
+
+
 class Blog(models.Model):
 
     STATUS_CHOICES = [
@@ -21,6 +52,10 @@ class Blog(models.Model):
 
     def __str__(self):
         return self.title
+
+    @property
+    def tag_list(self):
+        return parse_tags(self.tags)
     
     @property
     def like_count(self):
