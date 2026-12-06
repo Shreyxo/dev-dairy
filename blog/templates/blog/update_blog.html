@@ -203,6 +203,16 @@
     .tags-input { border: none; outline: none; background: transparent; font-size: 11px; font-family: 'Raleway', sans-serif; color: #555; min-width: 80px; flex: 1; }
     .tags-input::placeholder { color: #ccc; }
     .tags-hint { font-size: 9px; color: #ccc; margin-top: 6px; font-weight: 600; }
+    .prev-tags-section { margin-top: 10px; padding-top: 10px; border-top: 1px solid #f1f5f9; }
+    .prev-tags-label { font-size: 9px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #94a3b8; margin-bottom: 6px; }
+    .prev-tags-list { display: flex; flex-wrap: wrap; gap: 6px; }
+    .prev-tag-btn {
+      background: #f1f5f9; border: 1px solid #e2e8f0; color: #475569;
+      font-size: 10px; font-weight: 700; font-family: 'Raleway', sans-serif;
+      padding: 4px 10px; border-radius: 20px; cursor: pointer; transition: all 0.18s;
+    }
+    .prev-tag-btn:hover { background: #e0f7fa; border-color: #a5f3fc; color: #0891b2; }
+    .prev-tag-btn.selected { background: #06b6d4; border-color: #06b6d4; color: #fff; }
 
     /* Status */
     .status-options { display: flex; gap: 8px; }
@@ -284,6 +294,11 @@
     html.dark .select-field, html.dark .tags-wrap, html.dark .upload-zone { background: #0f172a; border-color: #334155; color: #e2e8f0; }
     html.dark .tags-input { color: #f1f5f9; }
     html.dark .tags-input::placeholder, html.dark .upload-zone p, html.dark .upload-zone span { color: #64748b; }
+    html.dark .prev-tags-section { border-top-color: #334155; }
+    html.dark .prev-tags-label { color: #94a3b8; }
+    html.dark .prev-tag-btn { background: #0f172a; border-color: #334155; color: #cbd5e1; }
+    html.dark .prev-tag-btn:hover { background: #263349; border-color: #06b6d4; color: #22d3ee; }
+    html.dark .prev-tag-btn.selected { background: #06b6d4; border-color: #06b6d4; color: #fff; }
     html.dark .status-opt { border-color: #334155; color: #94a3b8; }
 
     /* ── FOOTER ── */
@@ -621,10 +636,20 @@
               Tags
             </div>
             <div class="tags-wrap" id="tags-wrap" onclick="document.getElementById('tag-input').focus()">
-              <input type="text" class="tags-input" id="tag-input" placeholder="Add tag..." onkeydown="addTag(event)"/>
+              <input type="text" class="tags-input" id="tag-input" placeholder="Add tag..." onkeydown="addTag(event)" oninput="filterPrevTags(this.value)"/>
             </div>
-            <input type="hidden" name="tags" id="tags-hidden" value="{{ blog.tags|default:'' }}"/>
+            <input type="hidden" name="tags" id="tags-hidden" value="{{ blog.tag_list|join:',' }}"/>
             <p class="tags-hint">Press Enter or comma to add a tag</p>
+            {% if previous_tags %}
+            <div class="prev-tags-section">
+              <div class="prev-tags-label">Previous post tags</div>
+              <div class="prev-tags-list" id="prev-tags-list">
+                {% for ptag in previous_tags %}
+                <button type="button" class="prev-tag-btn" data-tag="{{ ptag }}" onclick="toggleSuggestedTag('{{ ptag|escapejs }}')">#{{ ptag }}</button>
+                {% endfor %}
+              </div>
+            </div>
+            {% endif %}
           </div>
 
           <!-- Status -->
@@ -811,7 +836,7 @@
   }
 
   // Tags — pre-populate from Django
-  const initialTags = "{{ blog.tags|default:''|escapejs }}".split(',').map(t => t.trim().replace(/^#+/, '').trim()).filter(Boolean);
+  const initialTags = "{{ blog.tag_list|join:','|escapejs }}".split(',').map(t => t.trim().replace(/^#+/, '').trim()).filter(Boolean);
   const tags = [];
   function pushTagIfNew(raw) {
     const val = raw.trim().replace(/,$/, '').replace(/^#+/, '').trim();
@@ -838,6 +863,7 @@
       e.preventDefault();
       if (pushTagIfNew(e.target.value)) { renderTags(); }
       e.target.value = '';
+      filterPrevTags('');
     }
   }
   function renderTags() {
@@ -855,8 +881,32 @@
       wrap.insertBefore(chip, document.getElementById('tag-input'));
     });
     document.getElementById('tags-hidden').value = tags.join(',');
+    syncPrevTagButtons();
+  }
+  function syncPrevTagButtons() {
+    document.querySelectorAll('.prev-tag-btn').forEach(btn => {
+      const tag = (btn.dataset.tag || '').toLowerCase();
+      btn.classList.toggle('selected', tags.some(t => t.toLowerCase() === tag));
+    });
+  }
+  function toggleSuggestedTag(tag) {
+    const idx = tags.findIndex(t => t.toLowerCase() === tag.toLowerCase());
+    if (idx !== -1) {
+      tags.splice(idx, 1);
+    } else {
+      tags.push(tag);
+    }
+    renderTags();
+  }
+  function filterPrevTags(raw) {
+    const q = (raw || '').trim().replace(/^#+/, '').toLowerCase();
+    document.querySelectorAll('.prev-tag-btn').forEach(btn => {
+      const tag = (btn.dataset.tag || '').toLowerCase();
+      btn.style.display = (!q || tag.includes(q)) ? '' : 'none';
+    });
   }
   function removeTag(i) { tags.splice(i, 1); renderTags(); }
+  syncPrevTagButtons();
 
   // Status toggle
   function setStatus(val) {

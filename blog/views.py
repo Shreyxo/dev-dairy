@@ -39,11 +39,17 @@ def attach_author_display(blog):
         blog.author_profile_pic = None
 
 
-def get_popular_tags(limit=15):
-    """Return most frequently used tags across published posts."""
+def get_popular_tags(limit=50, user=None):
+    """Return most frequently used tags across published posts (and optional user's drafts)."""
     counts = Counter()
     display_names = {}
-    for raw_tags in Blog.objects.filter(status='published').exclude(tags='').values_list('tags', flat=True):
+    queryset = Blog.objects.exclude(tags='')
+    if user is not None:
+        queryset = queryset.filter(Q(status='published') | Q(created_by=user))
+    else:
+        queryset = queryset.filter(status='published')
+
+    for raw_tags in queryset.values_list('tags', flat=True):
         for tag in parse_tags(raw_tags):
             key = tag.lower()
             counts[key] += 1
@@ -54,10 +60,17 @@ def get_popular_tags(limit=15):
     ]
 
 
+def get_previous_tag_names(user=None, limit=50):
+    """Return tag names used in previous posts for editor selection."""
+    return [item['name'] for item in get_popular_tags(limit=limit, user=user)]
+
+
 def blog_create(request):
     user_obj = get_current_user(request)
     if not user_obj:
         return redirect('user:login')
+
+    previous_tags = get_previous_tag_names(user=user_obj)
 
     if request.method == 'POST':
         title = request.POST.get('title', '').strip()
@@ -76,6 +89,7 @@ def blog_create(request):
                 'title': title,
                 'content': content,
                 'tags': tags,
+                'previous_tags': previous_tags,
                 'error': 'Title and content are required.'
             })
 
@@ -90,6 +104,7 @@ def blog_create(request):
                     'title': title,
                     'content': content,
                     'tags': tags,
+                    'previous_tags': previous_tags,
                     'error': img_error
                 })
 
@@ -110,10 +125,14 @@ def blog_create(request):
                 'title': title,
                 'content': content,
                 'tags': tags,
+                'previous_tags': previous_tags,
                 'error': 'Failed to publish blog. Please try again.'
             })
 
-    return render(request, 'blog/create_blog.html', {'user': user_obj})
+    return render(request, 'blog/create_blog.html', {
+        'user': user_obj,
+        'previous_tags': previous_tags,
+    })
 
 
 def blog_list(request):
@@ -226,6 +245,8 @@ def blog_update(request, blog_id):
     blog = get_object_or_404(Blog, id=blog_id)
     if blog.created_by_id != user_obj.id:
         return redirect('blog:blog_list')
+
+    previous_tags = get_previous_tag_names(user=user_obj)
     
     if request.method == 'POST':
         title = request.POST.get('title', '').strip()
@@ -239,6 +260,7 @@ def blog_update(request, blog_id):
             return render(request, 'blog/update_blog.html', {
                 'blog': blog,
                 'user': user_obj,
+                'previous_tags': previous_tags,
                 'error': 'Title and content are required.'
             })
 
@@ -251,6 +273,7 @@ def blog_update(request, blog_id):
                 return render(request, 'blog/update_blog.html', {
                     'blog': blog,
                     'user': user_obj,
+                    'previous_tags': previous_tags,
                     'error': img_error
                 })
 
@@ -273,11 +296,16 @@ def blog_update(request, blog_id):
             return render(request, 'blog/update_blog.html', {
                 'blog': blog,
                 'user': user_obj,
+                'previous_tags': previous_tags,
                 'error': 'Failed to update blog. Please try again.'
             })
 
     blog.content = sanitize_blog_html(blog.content)
-    return render(request, 'blog/update_blog.html', {'blog': blog, 'user': user_obj})
+    return render(request, 'blog/update_blog.html', {
+        'blog': blog,
+        'user': user_obj,
+        'previous_tags': previous_tags,
+    })
 
 
 def blog_detail(request, blog_id):

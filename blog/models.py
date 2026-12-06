@@ -1,14 +1,40 @@
+import json
+import re
 from django.db import models
 from user.models import User
 
 
 def parse_tags(raw_tags):
-    """Split a comma-separated tag string into a deduplicated list of clean tags."""
+    """Split raw tag storage into a deduplicated list of clean tags."""
     if not raw_tags:
         return []
+    text = str(raw_tags).strip()
+    if not text:
+        return []
+
+    raw_parts = []
+    if text.startswith('[') and text.endswith(']'):
+        try:
+            loaded = json.loads(text)
+            if isinstance(loaded, list):
+                raw_parts = [str(item) for item in loaded]
+        except (ValueError, TypeError):
+            raw_parts = []
+
+    if not raw_parts:
+        for chunk in re.split(r'[,;\n|]+', text):
+            chunk = chunk.strip()
+            if not chunk:
+                continue
+            # Support whitespace-separated hashtags like "#django #python"
+            if '#' in chunk and re.search(r'\s+#', chunk):
+                raw_parts.extend(chunk.split())
+            else:
+                raw_parts.append(chunk)
+
     seen = set()
     result = []
-    for part in raw_tags.split(','):
+    for part in raw_parts:
         cleaned = part.strip().lstrip('#').strip()
         if not cleaned:
             continue

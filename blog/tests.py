@@ -364,3 +364,49 @@ class BlogTagsVisibilityAndSearchTests(TestCase):
         self.assertIn('Async Workers', html_body)
         self.assertNotIn('Frontend Patterns', html_body)
         self.assertNotIn('Secret Django Draft', html_body)
+
+    def test_previous_post_tags_and_legacy_formats_are_visible_in_editor_and_posts(self):
+        other = User.objects.create(
+            first_name='Other', last_name='Tag', name='othertag', email='othertag@example.com', password='pw'
+        )
+        Blog.objects.create(
+            title='Other Secret Draft',
+            content='<p>Private</p>',
+            status='draft',
+            tags='topsecret-tag',
+            created_by=other,
+        )
+        legacy_json = Blog.objects.create(
+            title='Legacy JSON Tags',
+            content='<p>Body</p>',
+            status='published',
+            tags='["legacy-json", "graphql"]',
+            created_by=self.user,
+        )
+        legacy_space_hash = Blog.objects.create(
+            title='Legacy Hashtag List',
+            content='<p>Body</p>',
+            status='published',
+            tags='#docker #kubernetes',
+            created_by=self.user,
+        )
+
+        self.assertEqual(legacy_json.tag_list, ['legacy-json', 'graphql'])
+        self.assertEqual(legacy_space_hash.tag_list, ['docker', 'kubernetes'])
+
+        home_html = self.client.get(reverse('blog:blog_list')).content.decode('utf-8')
+        for tag in ('legacy-json', 'graphql', 'docker', 'kubernetes'):
+            self.assertIn(f'#{tag}', home_html)
+
+        create_html = self.client.get(reverse('blog:blog_create')).content.decode('utf-8')
+        self.assertIn('Previous post tags', create_html)
+        self.assertIn('#django', create_html)
+        self.assertIn('#legacy-json', create_html)
+        self.assertIn('#docker', create_html)
+        self.assertNotIn('topsecret-tag', create_html)
+
+        update_html = self.client.get(reverse('blog:blog_update', args=[legacy_json.id])).content.decode('utf-8')
+        self.assertIn('Previous post tags', update_html)
+        self.assertIn('value="legacy-json,graphql"', update_html)
+        self.assertIn('#kubernetes', update_html)
+        self.assertNotIn('topsecret-tag', update_html)
