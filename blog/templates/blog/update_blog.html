@@ -672,7 +672,13 @@
                 Danger Zone
               </div>
               <p class="danger-text">Permanently delete this post. This action cannot be undone.</p>
-              <button type="button" class="btn-delete" onclick="confirmDelete()">
+              <button
+                type="button"
+                class="btn-delete"
+                data-delete-url="{% url 'blog:blog_delete' blog.id %}"
+                data-post-title="{{ blog.title }}"
+                onclick="openDeletePostModal(this.dataset.deleteUrl, this.dataset.postTitle)"
+              >
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
                 Delete This Post
               </button>
@@ -685,10 +691,6 @@
     <footer class="site-footer">Site is developed and maintained by <span>Sxo</span></footer>
   </div>
 </div>
-
-<form id="delete-post-form" method="POST" action="{% url 'blog:blog_delete' blog.id %}" style="display:none;">
-  {% csrf_token %}
-</form>
 
 <script>
   function toggleTheme() {
@@ -934,14 +936,6 @@
     if (uz) uz.style.display = 'block';
     document.getElementById('cover-input').value = '';
   }
-
-  // Delete confirm
-  function confirmDelete() {
-    if (confirm('Are you sure you want to permanently delete this post? This cannot be undone.')) {
-      if (window.showPageLoader) window.showPageLoader(true);
-      document.getElementById('delete-post-form').submit();
-    }
-  }
 </script>
 <script>
 (function() {
@@ -995,5 +989,6 @@
   }
 })();
 </script>
+{% include 'blog/partials/delete_post_modal.html' %}
 </body>
 </html>

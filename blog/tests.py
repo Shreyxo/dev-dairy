@@ -177,11 +177,21 @@ class BlogContentAndEmojiTests(TestCase):
         self.assertEqual(forbidden_resp.status_code, 302)
         self.assertTrue(Blog.objects.filter(id=other_blog.id).exists())
 
-        # Owner sees delete UI on detail and feed, and POST deletes post
-        detail_html = self.client.get(reverse('blog:blog_detail', args=[my_blog.id])).content.decode('utf-8')
-        self.assertIn(reverse('blog:blog_delete', args=[my_blog.id]), detail_html)
+        # Owner sees custom delete modal UI on detail, feed, update, and profile, and POST deletes post
+        delete_url = reverse('blog:blog_delete', args=[my_blog.id])
+        for page_url in [
+            reverse('blog:blog_list'),
+            reverse('blog:blog_detail', args=[my_blog.id]),
+            reverse('blog:blog_update', args=[my_blog.id]),
+            reverse('user:profile'),
+        ]:
+            page_html = self.client.get(page_url).content.decode('utf-8')
+            self.assertIn(delete_url, page_html)
+            self.assertIn('id="delete-post-modal"', page_html)
+            self.assertIn('openDeletePostModal', page_html)
+            self.assertNotIn('confirm(', page_html)
 
-        del_resp = self.client.post(reverse('blog:blog_delete', args=[my_blog.id]), {
+        del_resp = self.client.post(delete_url, {
             'next': reverse('blog:blog_list'),
         })
         self.assertEqual(del_resp.status_code, 302)
