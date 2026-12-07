@@ -218,7 +218,8 @@ def blog_delete(request, blog_id):
         return redirect('user:login')
     
     blog = get_object_or_404(Blog, id=blog_id)
-    if blog.created_by_id != user_obj.id:
+    is_owner = blog.created_by_id == user_obj.id
+    if not is_owner and not user_obj.has_admin_access:
         return redirect('blog:blog_list')
 
     if request.method != 'POST':

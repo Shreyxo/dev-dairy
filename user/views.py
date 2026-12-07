@@ -231,6 +231,37 @@ def toggle_verify(request, user_id):
     })
 
 
+def delete_user(request, user_id):
+    current_user_id = request.session.get('user_id')
+    if not current_user_id:
+        return JsonResponse({'error': 'Login required'}, status=401)
+    if request.method != 'POST':
+        return JsonResponse({'error': 'Invalid request'}, status=400)
+
+    current_user = User.objects.filter(id=current_user_id).first()
+    if not current_user or not current_user.has_admin_access:
+        return JsonResponse({'error': 'Admin access required'}, status=403)
+
+    target_user = get_object_or_404(User, id=user_id)
+    if target_user.id == current_user.id:
+        return JsonResponse({'error': 'You cannot delete your own account from here'}, status=400)
+
+    # Remove cover images of the target's posts (cascades delete blogs/likes/comments next)
+    for blog in target_user.blogs.all():
+        if blog.img:
+            try:
+                blog.img.delete(save=False)
+            except Exception:
+                pass
+
+    target_user.delete()
+
+    return JsonResponse({
+        'success': True,
+        'deleted_user_id': user_id,
+    })
+
+
 def edit_profile(request):
     user_id = request.session.get('user_id')
     if not user_id:

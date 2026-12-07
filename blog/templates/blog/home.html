@@ -813,7 +813,8 @@
                 </span>
               </div>
               <div class="x-action-right">
-                {% if logged_in_user and blog.created_by_id == logged_in_user.id %}
+                {% if logged_in_user %}
+                {% if blog.created_by_id == logged_in_user.id or logged_in_user.has_admin_access %}
                 <button
                   type="button"
                   class="x-delete-btn"
@@ -826,6 +827,7 @@
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
                   Delete
                 </button>
+                {% endif %}
                 {% endif %}
                 <a href="{% url 'blog:blog_detail' blog.id %}" class="x-read-more">Read post &amp; comments →</a>
               </div>
